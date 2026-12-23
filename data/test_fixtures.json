@@ -1,0 +1,138 @@
+{
+  "version": "0.1-m1-1",
+  "note": "M1-1 纯函数层测试夹具：攻守属性与期望值全部数据驱动，不硬编码进测试脚本。正式英雄名单（TODO-DATA）确定后本夹具可删。",
+  "roles": ["输出", "守护", "辅助", "先锋"],
+  "attacker": {
+    "role": "输出",
+    "atk": 100,
+    "critRate": 0.5,
+    "critDamage": 1.5,
+    "hitRate": 0.9
+  },
+  "defender": {
+    "role": "守护",
+    "pDef": 100,
+    "mDef": 300,
+    "dodgeRate": 0.2
+  },
+  "cases": {
+    "clash": {
+      "actor_die": 3,
+      "target_die": 3,
+      "skill_type": "physical",
+      "expected": {"clash": true, "final_damage": 0, "events": ["CLASH"]}
+    },
+    "greater_hit_no_crit": {
+      "actor_die": 5,
+      "target_die": 2,
+      "skill_type": "physical",
+      "rolls": [0.5, 0.9],
+      "expected": {
+        "clash": false, "point_multiplier": 2.0, "counter_multiplier": 1.5,
+        "hit": true, "crit": false, "defense_reduction": 0.5,
+        "final_damage": 150, "events": []
+      }
+    },
+    "less_hit_crit": {
+      "actor_die": 2,
+      "target_die": 5,
+      "skill_type": "physical",
+      "rolls": [0.5, 0.1],
+      "expected": {
+        "clash": false, "point_multiplier": 0.5, "counter_multiplier": 1.5,
+        "hit": true, "crit": true, "defense_reduction": 0.5,
+        "final_damage": 56, "events": ["CRIT"]
+      }
+    },
+    "miss": {
+      "actor_die": 6,
+      "target_die": 1,
+      "skill_type": "physical",
+      "rolls": [0.8],
+      "expected": {
+        "clash": false, "hit": false, "final_damage": 0, "events": ["MISS"]
+      }
+    },
+    "hit_boundary_equal": {
+      "actor_die": 6,
+      "target_die": 1,
+      "skill_type": "physical",
+      "rolls": [0.699999, 0.9],
+      "note": "roll 略低于 P_hit(0.9-0.2≈0.7) 判命中；精确相等边界受 IEEE754 表示误差影响不可确定性构造（0.9-0.2>0.7），故取两侧近邻验证 < 语义",
+      "expected": {"hit": true, "final_damage": 150, "events": []}
+    },
+    "miss_boundary_above": {
+      "actor_die": 6,
+      "target_die": 1,
+      "skill_type": "physical",
+      "rolls": [0.70001],
+      "expected": {"hit": false, "final_damage": 0, "events": ["MISS"]}
+    },
+    "crit_boundary_equal": {
+      "actor_die": 5,
+      "target_die": 2,
+      "skill_type": "physical",
+      "rolls": [0.0, 0.5],
+      "note": "roll == critRate(0.5) 不暴击（< 语义）",
+      "expected": {"crit": false, "final_damage": 150, "events": []}
+    },
+    "magic_defense": {
+      "actor_die": 5,
+      "target_die": 2,
+      "skill_type": "magic",
+      "rolls": [0.5, 0.9],
+      "expected": {"defense_reduction": 0.75, "final_damage": 75, "events": []}
+    },
+    "true_damage_ignores_defense": {
+      "actor_die": 5,
+      "target_die": 2,
+      "skill_type": "true",
+      "rolls": [0.5, 0.9],
+      "expected": {"defense_reduction": 0.0, "final_damage": 300, "events": []}
+    },
+    "counter_vanguard_to_output": {
+      "attacker_role": "先锋",
+      "defender_role": "输出",
+      "actor_die": 5,
+      "target_die": 2,
+      "skill_type": "true",
+      "rolls": [0.5, 0.9],
+      "expected": {"counter_multiplier": 1.5, "final_damage": 300, "events": []}
+    },
+    "counter_output_to_vanguard": {
+      "attacker_role": "输出",
+      "defender_role": "先锋",
+      "actor_die": 5,
+      "target_die": 2,
+      "skill_type": "true",
+      "rolls": [0.5, 0.9],
+      "expected": {"counter_multiplier": 0.5, "final_damage": 100, "events": []}
+    },
+    "floor_rounding": {
+      "actor_die": 2,
+      "target_die": 5,
+      "skill_type": "magic",
+      "rolls": [0.5, 0.9],
+      "note": "100×0.5×1.5×0.25=18.75 → floor 18",
+      "expected": {"final_damage": 18, "events": []}
+    },
+    "zero_hit_rate_never_hits": {
+      "attacker_override": {"hitRate": 0.0},
+      "actor_die": 6,
+      "target_die": 1,
+      "skill_type": "physical",
+      "rolls": [0.0],
+      "note": "P_hit=0，roll=0.0 也不命中",
+      "expected": {"hit": false, "final_damage": 0, "events": ["MISS"]}
+    },
+    "full_hit_always_hits": {
+      "defender_override": {"dodgeRate": 0.0},
+      "attacker_override": {"hitRate": 1.0},
+      "actor_die": 6,
+      "target_die": 1,
+      "skill_type": "physical",
+      "rolls": [0.999999, 0.9],
+      "expected": {"hit": true, "final_damage": 150, "events": []}
+    }
+  }
+}

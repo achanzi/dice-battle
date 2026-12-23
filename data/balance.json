@@ -1,0 +1,22 @@
+{
+  "version": "provisional-v0.1",
+  "source_gdd": "docs/GDD.md §5.1；docs/MVP_CONTENT.md §5",
+  "note": "战斗规则冻结值在 rules_config.json（勿重复定义）；本表放关卡难度等非规则数值。占位初版。",
+  "stage_difficulty": {
+    "stage_01": {
+      "hp_mult": 1.0,
+      "atk_mult": 1.0
+    },
+    "stage_02": {
+      "hp_mult": 1.05,
+      "atk_mult": 1.05
+    },
+    "stage_03": {
+      "hp_mult": 1.15,
+      "atk_mult": 1.15
+    }
+  },
+  "stage_stars": {
+    "fast_clear_round": 15
+  }
+}

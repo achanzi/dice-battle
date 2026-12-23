@@ -1,0 +1,13 @@
+{
+  "version": "provisional-v0.2",
+  "source_gdd": "docs/GDD.md §3；docs/HERO_ROSTER.md v0.1（每职位代表英雄）",
+  "note": "从 40 英雄阵容中每职位选代表英雄填充 6 个占位；保留原 id/basicSkillId/skillId 以维持 enemies.json 与测试引用不中断。critDamage 默认 1.5，energyMax 默认 10（CFG.energy.max）。复合/全体/多段效果仅落主效果，其余为引擎扩展项。",
+  "heroes": [
+    {"id": "hero_archer", "name": "破阵·烬", "role": "输出", "subRole": "射手", "hp": 980, "atk": 195, "pDef": 40, "mDef": 35, "critRate": 0.30, "critDamage": 1.5, "hitRate": 0.95, "dodgeRate": 0.08, "energyMax": 10, "basicSkillId": "basic_archer", "skillId": "skill_archer", "skillType": "physical"},
+    {"id": "hero_mage", "name": "雷鸣·铮", "role": "输出", "subRole": "法师", "hp": 960, "atk": 182, "pDef": 35, "mDef": 48, "critRate": 0.32, "critDamage": 1.5, "hitRate": 0.98, "dodgeRate": 0.06, "energyMax": 10, "basicSkillId": "basic_mage", "skillId": "skill_mage", "skillType": "magic"},
+    {"id": "hero_tank", "name": "磐石·岳", "role": "守护", "subRole": "肉盾", "hp": 1950, "atk": 95, "pDef": 155, "mDef": 120, "critRate": 0.08, "critDamage": 1.5, "hitRate": 0.90, "dodgeRate": 0.03, "energyMax": 10, "basicSkillId": "basic_tank", "skillId": "skill_tank", "skillType": "physical"},
+    {"id": "hero_shield", "name": "圣盾·辉", "role": "守护", "subRole": "护盾", "hp": 1700, "atk": 90, "pDef": 125, "mDef": 130, "critRate": 0.08, "critDamage": 1.5, "hitRate": 0.92, "dodgeRate": 0.05, "energyMax": 10, "basicSkillId": "basic_shield", "skillId": "skill_shield", "skillType": "physical"},
+    {"id": "hero_healer", "name": "回春·芷", "role": "辅助", "subRole": "增益", "hp": 1200, "atk": 90, "pDef": 70, "mDef": 85, "critRate": 0.10, "critDamage": 1.5, "hitRate": 0.98, "dodgeRate": 0.10, "energyMax": 10, "basicSkillId": "basic_healer", "skillId": "skill_healer", "skillType": "magic"},
+    {"id": "hero_vanguard", "name": "疾锋·岚", "role": "先锋", "subRole": "战士", "hp": 1400, "atk": 145, "pDef": 85, "mDef": 75, "critRate": 0.16, "critDamage": 1.5, "hitRate": 0.95, "dodgeRate": 0.18, "energyMax": 10, "basicSkillId": "basic_vanguard", "skillId": "skill_vanguard", "skillType": "physical"}
+  ]
+}

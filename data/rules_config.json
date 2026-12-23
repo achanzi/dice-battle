@@ -1,0 +1,98 @@
+{
+  "version": "0.1-phase0",
+  "source_gdd": "docs/GDD.md (v0.2)",
+  "frozen_rules": "docs/MVP_RULES.md (v0.1)",
+
+  "dice": {
+    "pool": [1, 2, 3, 4, 5, 6],
+    "one_per_hero": true,
+    "allow_idle": false
+  },
+  "turn": {
+    "global_order": "interleave_by_slot",
+    "order_slots": ["R1", "L1", "R2", "L2", "R3", "L3", "R4", "L4", "R5", "L5", "R6", "L6"]
+  },
+  "target": {
+    "retarget_recompare_dice": true,
+    "retarget_wrap": false,
+    "retarget_applies_to": "enemy_only",
+    "order": [1, 2, 3, 4, 5, 6]
+  },
+  "skill": {
+    "scale_all_effects_by_dice": true,
+    "clash_voids_all_effects": true,
+    "support_target_side": "ally",
+    "offense_target_side": "enemy",
+    "support_default_self": true,
+    "scale_by_effect_type": {
+      "damage": true,
+      "heal": true,
+      "shield": true,
+      "buff": true,
+      "debuff": true
+    }
+  },
+  "energy": {
+    "scope": "per_hero",
+    "initial": 0,
+    "per_turn": 1,
+    "kill_bonus": 1,
+    "max": 10
+  },
+  "action": {
+    "mode": "one_of_two"
+  },
+  "damage": {
+    "defense_formula": "def_over_def_plus_k",
+    "defense_k": 100,
+    "crit_multiplier_default": 1.5,
+    "point_multiplier_greater": 2.0,
+    "point_multiplier_less": 0.5,
+    "rounding": "floor",
+    "min_result": 0,
+    "true_damage_ignores_normal_shield": true
+  },
+  "shield": {
+    "types": ["normal", "true"],
+    "true_shield_power_scale": 0.6,
+    "normal_absorb_order": "normal_then_true"
+  },
+  "hit": {
+    "apply_to": "damage_only",
+    "miss_blocks_side_effects": true
+  },
+  "role_counter": {
+    "输出": {"输出": 1.0, "守护": 1.5, "辅助": 1.0, "先锋": 0.5},
+    "守护": {"输出": 1.0, "守护": 1.0, "辅助": 1.0, "先锋": 1.5},
+    "辅助": {"输出": 1.0, "守护": 1.0, "辅助": 1.0, "先锋": 1.0},
+    "先锋": {"输出": 1.5, "守护": 1.0, "辅助": 1.0, "先锋": 1.0}
+  },
+  "battle": {
+    "max_rounds": 30,
+    "tiebreakers": ["alive_count", "total_hp_percent"],
+    "total_hp_percent_mode": "sum_current_over_sum_max",
+    "final_draw": "DRAW"
+  },
+  "platform": {
+    "web_threads": false,
+    "renderer": "compatibility",
+    "viewport": [1280, 720]
+  },
+  "rng": {
+    "mode": "fixed",
+    "seed": 20261223
+  },
+  "TODO": [
+    "TODO-Q1-2: 死亡英雄是否仍占 6 槽位/参与下回合骰子分配",
+    "TODO-ORDER-1: 右/左站位编号与跨方交错顺序的视觉映射",
+    "TODO-Q2-1 / Q3-1 / Q4-1 / Q5-1 / Q6-1 / Q8-1 / Q10-1: GDD 待确认开关",
+    "TODO-GAP-1: 目标顺位是否回绕 (当前 retarget_wrap=false)",
+    "TODO-GAP-2: 伤害取整方式与保底 (当前 rounding=floor, min_result=0; 钳制口径已随 D-NUM-02 收敛)",
+    "D-NUM-01修订/D-NUM-02: 护盾分类已同步 (shield.* 与 damage.true_damage_ignores_normal_shield, 见 docs/数值.md §9)",
+    "TODO-GAP-N3: 真实护盾技能分配待英雄落表裁定 (当前数据全部默认 normal)",
+    "TODO-GAP-3: 30 回合仍平局判定与总 HP 百分比口径",
+    "TODO-GAP-4: 治疗/护盾/增益目标侧及是否吃点数倍率/同点无效",
+    "TODO-GAP-5: 未命中是否仍施加非伤害效果、友方目标死亡是否顺位",
+    "TODO-DATA: 6 名英雄名单/数值/技能与 3 个关卡数据"
+  ]
+}

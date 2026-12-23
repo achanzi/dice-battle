@@ -1,0 +1,25 @@
+# Godot 4 specific
+.godot/
+*.tmp
+*.log
+*.tscn.tmp
+
+# Exported builds
+build/
+export/
+*.pck
+*.zip
+*.wasm
+*.js
+index.html
+index.html.gz
+
+# OS / editor
+.DS_Store
+Thumbs.db
+*.swp
+.vscode/
+.idea/
+
+# Temp skill downloads (not part of the game project)
+_tmp_gamedev_skills/

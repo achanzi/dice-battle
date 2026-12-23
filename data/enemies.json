@@ -1,0 +1,17 @@
+{
+  "version": "provisional-v0.1",
+  "source_gdd": "docs/GDD.md §5.1；docs/MVP_CONTENT.md §4",
+  "note": "敌方单位字段结构同 heroes.json（含 basicSkillId/skillId）；全部占位初版。",
+  "enemies": [
+    {"id": "e_grunt", "name": "敌军步卒", "role": "先锋", "subRole": "战士", "hp": 800, "atk": 80, "pDef": 50, "mDef": 30, "critRate": 0.10, "critDamage": 1.5, "hitRate": 0.85, "dodgeRate": 0.05, "energyMax": 10, "basicSkillId": "basic_grunt", "skillId": "skill_grunt", "skillType": "physical"},
+    {"id": "e_archer", "name": "敌军弓手", "role": "输出", "subRole": "射手", "hp": 700, "atk": 95, "pDef": 30, "mDef": 25, "critRate": 0.20, "critDamage": 1.5, "hitRate": 0.90, "dodgeRate": 0.08, "energyMax": 10, "basicSkillId": "basic_archer", "skillId": "skill_archer", "skillType": "physical"},
+    {"id": "e_mage", "name": "敌军术士", "role": "输出", "subRole": "法师", "hp": 650, "atk": 110, "pDef": 20, "mDef": 50, "critRate": 0.15, "critDamage": 1.5, "hitRate": 0.85, "dodgeRate": 0.05, "energyMax": 10, "basicSkillId": "basic_mage", "skillId": "skill_mage", "skillType": "magic"},
+    {"id": "e_brute", "name": "敌军重锤", "role": "守护", "subRole": "肉盾", "hp": 1100, "atk": 60, "pDef": 90, "mDef": 60, "critRate": 0.05, "critDamage": 1.5, "hitRate": 0.80, "dodgeRate": 0.0, "energyMax": 10, "basicSkillId": "basic_tank", "skillId": "skill_tank", "skillType": "physical"},
+    {"id": "e_shaman", "name": "敌军巫医", "role": "辅助", "subRole": "指挥", "hp": 750, "atk": 55, "pDef": 40, "mDef": 70, "critRate": 0.05, "critDamage": 1.5, "hitRate": 0.85, "dodgeRate": 0.05, "energyMax": 10, "basicSkillId": "basic_healer", "skillId": "skill_healer", "skillType": "magic"},
+    {"id": "e_vanguard", "name": "敌军突击兵", "role": "先锋", "subRole": "战士", "hp": 900, "atk": 90, "pDef": 60, "mDef": 40, "critRate": 0.12, "critDamage": 1.5, "hitRate": 0.88, "dodgeRate": 0.06, "energyMax": 10, "basicSkillId": "basic_grunt", "skillId": "skill_grunt", "skillType": "physical"},
+    {"id": "e_elite_vanguard", "name": "精英破阵者", "role": "先锋", "subRole": "战士", "hp": 1150, "atk": 110, "pDef": 80, "mDef": 55, "critRate": 0.15, "critDamage": 1.5, "hitRate": 0.90, "dodgeRate": 0.08, "energyMax": 10, "basicSkillId": "basic_grunt", "skillId": "skill_grunt", "skillType": "physical"},
+    {"id": "e_elite_archer", "name": "精英狙击手", "role": "输出", "subRole": "射手", "hp": 850, "atk": 130, "pDef": 45, "mDef": 35, "critRate": 0.25, "critDamage": 1.5, "hitRate": 0.95, "dodgeRate": 0.10, "energyMax": 10, "basicSkillId": "basic_archer", "skillId": "skill_archer", "skillType": "physical"},
+    {"id": "e_elite_mage", "name": "精英咒术师", "role": "输出", "subRole": "法师", "hp": 800, "atk": 145, "pDef": 30, "mDef": 70, "critRate": 0.20, "critDamage": 1.5, "hitRate": 0.90, "dodgeRate": 0.05, "energyMax": 10, "basicSkillId": "basic_mage", "skillId": "skill_mage", "skillType": "magic"},
+    {"id": "e_elite_guard", "name": "精英铁卫", "role": "守护", "subRole": "肉盾", "hp": 1500, "atk": 75, "pDef": 130, "mDef": 90, "critRate": 0.05, "critDamage": 1.5, "hitRate": 0.85, "dodgeRate": 0.0, "energyMax": 10, "basicSkillId": "basic_tank", "skillId": "skill_tank", "skillType": "physical"}
+  ]
+}

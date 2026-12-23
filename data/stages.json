@@ -1,0 +1,10 @@
+{
+  "version": "provisional-v0.1",
+  "source_gdd": "docs/GDD.md §4；docs/MVP_CONTENT.md §3",
+  "note": "enemyLineup 按站位 1→6 引用 enemies.json 单位 ID；占位初版。",
+  "stages": [
+    {"id": "stage_01", "chapter": 1, "name": "第一章·哨站遭遇", "enemyLineup": ["e_grunt", "e_grunt", "e_archer", "e_brute", "e_grunt", "e_shaman"], "unlockAfter": null},
+    {"id": "stage_02", "chapter": 2, "name": "第二章·峡谷伏击", "enemyLineup": ["e_vanguard", "e_archer", "e_mage", "e_brute", "e_shaman", "e_grunt"], "unlockAfter": "stage_01"},
+    {"id": "stage_03", "chapter": 3, "name": "第三章·敌军本阵", "enemyLineup": ["e_elite_vanguard", "e_elite_archer", "e_elite_mage", "e_elite_guard", "e_shaman", "e_brute"], "unlockAfter": "stage_02"}
+  ]
+}
