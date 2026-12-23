@@ -1,0 +1,176 @@
+# Web 发布候选版验收记录（M3 / A16）
+
+> 验收日期：2026-12-23（本地时间 UTC+8）
+> 验收人：AI 开发团队（本地实测，全部证据可复核）
+> 结论：**A16 本地静态托管验收通过；线上部署未执行（无可用托管账号，见 §4）**
+
+---
+
+## 1. 构建信息
+
+| 项目 | 内容 |
+|---|---|
+| 构建基线 commit | `b2c5ad685f155dd532d59d066a787f6ea2a278bc`（M2 baseline，2026-12-23 22:37:46 +0800） |
+| 导出脚本/文档 commit | 见本次 M3 收尾提交（`git log` 中 "M3: web release candidate" 一条） |
+| Godot 版本 | 4.7.2.stable.official.ed1daf0bf（`D:/Godot/Godot_v4.7.2-stable_win64.exe`） |
+| 导出模板 | `D:/Godot/editor_data/export_templates/4.7.2.stable/`，`version.txt` = `4.7.2.stable`，与编辑器版本完全一致；含 `web_nothreads_release.zip` |
+| 导出预设 | `[preset.0] name="Web"`，`variant/thread_support=false`（单线程）、`variant/extensions_support=false`，`export_path="build/web/index.html"` |
+| 渲染器 | `gl_compatibility`（Web 导出恒为 Compatibility/WebGL 2.0，与 GDD T7 一致） |
+| 分辨率/方向 | 1280×720 横屏（`window/handheld/orientation=0` = landscape），stretch `canvas_items`/`expand` |
+| 导出命令 | `python scripts/export_web.py`（内部：13 个 headless 测试门禁 → `--headless --export-release "Web" build/web/index.html` → 清单 → zip） |
+| 导出退出码 | 脚本整体 exit=0；导出阶段 exit=0 |
+| 线上地址 | **未部署**（当前环境无可用静态托管账号；不假装已部署，上传要求见 §4） |
+
+## 2. 导出文件清单与大小（build/web/，共 12 个文件）
+
+| 文件 | 大小 |
+|---|---:|
+| index.html（入口） | 5,453 B |
+| index.js | 279,815 B (0.27 MB) |
+| index.wasm | 39,514,754 B (37.68 MB) |
+| index.pck | 8,312,468 B (7.93 MB) |
+| index.png | 21,443 B |
+| index.icon.png | 2,294 B |
+| index.apple-touch-icon.png | 7,086 B |
+| index.audio.worklet.js | 7,298 B |
+| index.audio.position.worklet.js | 2,973 B |
+| index.png.import / index.icon.png.import / index.apple-touch-icon.png.import | 929 / 944 / 979 B |
+| **合计** | **48,156,436 B (45.93 MB)** |
+| **build/web.zip（部署包，zip 根即站点根）** | **18,457,150 B (17.60 MB)** |
+
+注：Q10 的包体/加载硬指标尚未由总导演提供，本表仅记录实测值，不做达标判定。
+
+## 3. 实测首屏加载时间（本地 HTTP，非线上）
+
+环境：`python -m http.server 8090 --directory build/web`（localhost，无网络延迟）；IDE 内置浏览器 Chromium 142（Electron 39.8.8，Windows 10 x64）。
+口径：从导航开始（navigationStart）到 canvas 首次出现非黑像素（WebGL `readPixels` 轮询，25ms 间隔）。
+
+| 次序 | 条件 | 首屏可交互画面 |
+|---|---|---:|
+| 第 1 次 | 冷加载（无缓存，wasm 39.5MB + pck 8.3MB 全量下载） | **5,705 ms** |
+| 第 2 次 | 刷新（js/png 304 缓存命中，wasm/pck 200 重新传输） | 6,716 ms |
+| 第 3 次 | 刷新（同上） | 6,437 ms |
+| 第 4 次 | 打完一关后刷新 | 6,130 ms |
+
+- HTML `load` 事件本身 ~112–190 ms（引擎 shell 极小）；耗时主体是 wasm 编译 + 引擎启动 + 8.3MB pck 加载。
+- 四次实测范围 **5.7–6.7 秒**（本地回环；线上首屏取决于托管带宽，未测）。
+- wasm/pck 在刷新时未命中 HTTP 缓存（python http.server 不支持范围/强缓存策略），线上启用 CDN 缓存与 gzip/brotli 后预期显著改善（未验证）。
+
+## 4. 部署状态与上传要求（交付④）
+
+**未部署。** 当前环境没有可用的静态托管账号/凭证，按约定不假装已部署。需要上传的内容与要求：
+
+| 项目 | 要求 |
+|---|---|
+| 上传目录 | `build/web/` 的**全部内容**（12 个文件；或直接解压 `build/web.zip`，zip 根即站点根） |
+| 入口路径 | `/index.html`（站点根路径 `/` 亦可，需托管默认文档指向 index.html） |
+| HTTPS | **必须 HTTPS**（GDD T7：正式发布需安全上下文；IndexedDB 在 https 与 localhost 下可用） |
+| MIME | `.wasm` 必须以 `application/wasm` 返回（否则 wasm 流式编译失败）；`.pck` 建议 `application/octet-stream`；`.js` 为 `application/javascript` |
+| COOP/COEP | **不需要**（单线程导出，`thread_support=false`，无 SharedArrayBuffer 依赖；实测 `crossOriginIsolated=false` 正常运行） |
+| 其它 | 纯静态即可，无需服务端逻辑；建议开启 gzip/brotli 与静态资源缓存 |
+
+本地复验命令（任何人可重跑）：
+
+```bash
+python scripts/export_web.py          # 测试门禁 + 导出 + 清单 + zip
+python -m http.server 8090 --directory build/web
+# 浏览器打开 http://localhost:8090/index.html
+```
+
+## 5. A16 逐条验收结果
+
+验收环境：本地 `http://localhost:8090/index.html`；IDE 内置浏览器 Chromium 142（UA：`...Chrome/142.0.7444.265 Electron/39.8.8...`），Windows 10 x64。
+
+| A16 子项 | 结果 | 证据 |
+|---|---|---|
+| 经静态托管访问 index.html，浏览器打开即玩（无需安装） | **通过** | 5 个请求全部 200/304；页面加载后直接进入选关界面并开始游玩 |
+| 无 404 / 资源加载失败 | **通过** | BrowserNetwork `failedOnly` 过滤 0 条（全程多次核查）；请求清单：index.html 200、index.png 304、index.js 304、index.wasm 200（679ms）、index.pck 200（412ms） |
+| 控制台无 error | **通过** | 引擎启动日志仅 3 条 log（版本、WebGL2、构建配置）；error 级过滤 0 条；warn 0 条。构建配置自述：`Emscripten 4.0.20, single-threaded, no GDExtension support` |
+| 完整打完一关 | **通过** | 从**全新存档**（先删除 IndexedDB `/userfs` 库）开始，真实鼠标点击 + 键盘操作打完第一章 13 回合：参谋自动分配→锁定回合→自动播放，循环 13 次；胜利面板「胜利！(第一章·哨站遭遇) 本次★★☆ 最佳★★☆」（截图 05）。战斗日志含 CLASH/SHIELD/HEAL/KILL/ENERGY/SKIP_DEAD/BATTLE_END，规则表现与 GDD 一致 |
+| 刷新后进度保留 | **通过** | 胜利后整页刷新（F5 等效 reload）：通关进度 **1/3**、第 1 章「已通关 最佳★★☆（可重打刷新）」、第 2 章「可挑战」、第 3 章「未解锁」（截图 06） |
+| 横屏布局正常 | **通过（有备注）** | 1280×720 横屏设计；在 690×719 与 726×673 两种非 16:9 视口下 `expand` 拉伸布局均正常、无控件裁切（截图 01–06）。**未在恰好 1280×720 的独立浏览器窗口实测**（内置浏览器面板尺寸受限）；桌面端 1280×720 布局已由既有 `test_ui_layout.gd`（51 断言）覆盖 |
+| WebGL 2.0 下无报错 | **通过** | 引擎日志：`OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility`；`canvas.getContext('webgl2')` 实测成功；全程 0 error |
+| IndexedDB 存档可读写 | **通过** | `indexedDB.databases()` 返回 `[{"name":"/userfs","version":21}]`；直接读取 `FILE_DATA` object store，可见存档 JSON 字节流 `{"clearedStages":{"stage_01":2},"settings":...`，写入时间戳 `2026-12-23T14:57:55Z` 与胜利时刻吻合；刷新后读回生效 |
+
+### 已测浏览器与分辨率
+
+| 浏览器/环境 | 版本 | 视口 | 状态 |
+|---|---|---|---|
+| IDE 内置浏览器（Chromium/Electron） | Chrome 142.0.7444.265 / Electron 39.8.8，Windows 10 x64 | 690×719、456×673、726×673（DPR 2） | **已测**（完整通关+刷新存档） |
+| Chrome（独立安装版） | — | — | **未测** |
+| Edge | — | — | **未测** |
+| Firefox | — | — | **未测** |
+| Safari（macOS/iOS） | — | — | **未测** |
+| Android 浏览器/微信内置 | — | — | **未测** |
+| 1280×720 精确视口 | — | — | **未测**（Web 端）；桌面端由 headless 布局测试覆盖 |
+
+## 6. 截图证据（screenshots/web_acceptance/）
+
+| 文件 | 内容 |
+|---|---|
+| `01_stage_select_fresh.jpg` | 全新存档选关：进度 0/3，第 1 章可挑战、2/3 章锁定 |
+| `02_battle_prepare_r1.jpg` | 第 1 回合准备阶段（12 英雄双列站位、骰子池、右侧操作栏） |
+| `03_battle_prepare_r9.jpg` | 第 9 回合准备阶段（中盘，双方已有阵亡） |
+| `04_battle_prepare_r12.jpg` | 第 12 回合准备阶段（敌方仅剩守护 1 人） |
+| `05_victory_panel.jpg` | 第 13 回合胜利面板：本次★★☆ 最佳★★☆；日志含 KILL/BATTLE_END |
+| `06_after_reload_progress.jpg` | 刷新后选关：进度 1/3、第 1 章已通关最佳★★☆、第 2 章可挑战、第 3 章未解锁 |
+
+## 7. 全量测试门禁结果（导出前，13 个脚本全部 exit=0）
+
+| 测试脚本 | 退出码 | 断言 |
+|---|---:|---|
+| smoke_test.gd | 0 | 24 passed, 0 failed |
+| test_battle_rules.gd | 0 | 45 passed, 0 failed |
+| test_attributes.gd | 0 | 32 passed, 0 failed |
+| test_data_repository.gd | 0 | 16 passed, 0 failed |
+| test_data_validation.gd | 0 | 29 passed, 0 failed |
+| test_battle_service.gd | 0 | 125 passed, 0 failed |
+| test_ai_legal.gd | 0 | 3956 passed, 0 failed |
+| test_simulation.gd | 0 | 19 passed, 0 failed（含 1000 场随机模拟，A15） |
+| test_view_model.gd | 0 | 610 passed, 0 failed |
+| test_save_service.gd | 0 | 32 passed, 0 failed |
+| test_stage_select.gd | 0 | 19 passed, 0 failed |
+| test_ui_layout.gd | 0 | 51 passed, 0 failed |
+| test_shields.gd | 0 | 41 passed, 0 failed |
+| **合计** | 全 0 | **4,999 项断言通过，0 失败** |
+
+（导出后复跑结果见 §9。）
+
+## 8. 已知问题与限制
+
+1. **线上未部署**：无托管账号，线上 HTTPS 地址、线上首屏时间、线上带宽表现均未验证（§4 给出上传要求）。
+2. **浏览器覆盖有限**：仅 Chromium 142 内核实测；Firefox/Safari/Edge/移动端未测（§5 表）。
+3. **包体较大**：wasm 37.68MB + pck 7.93MB（zip 后 17.60MB）。pck 中含 8.3MB 中文字体（NotoSansSC）与历史验收截图（`screenshots/*.png` 被 `all_resources` 过滤器打包）。Q10 硬指标未定，暂不优化；后续可考虑字体子集化与导出排除截图目录（需总导演确认后另行任务）。
+4. **刷新时 wasm/pck 未命中缓存**：本地 python http.server 的缓存策略所致；线上托管建议配置强缓存（未验证效果）。
+5. **横屏精确视口未实测**：内置浏览器面板无法固定 1280×720；已用两种非 16:9 视口验证 expand 拉伸正常，桌面端有 headless 布局测试兜底。
+6. **竖屏手机**：GDD 规定横屏横版，未做竖屏适配与提示（MVP 范围外，未测）。
+
+## 9. 导出后全量回归（交付⑥）
+
+复跑时间：2026-12-23 23:0x（本地，导出与浏览器验收完成后）。命令模板：
+`D:/Godot/Godot_v4.7.2-stable_win64.exe --headless --path . --script res://tests/<name>.gd`（cwd=项目根）。
+
+| 测试脚本 | 真实退出码 | 结果行（原文） |
+|---|---:|---|
+| smoke_test.gd | **0** | Results: 24 passed, 0 failed |
+| test_battle_rules.gd | **0** | Results: 45 passed, 0 failed |
+| test_attributes.gd | **0** | Results: 32 passed, 0 failed |
+| test_data_repository.gd | **0** | Results: 16 passed, 0 failed |
+| test_data_validation.gd | **0** | Results: 29 passed, 0 failed |
+| test_battle_service.gd | **0** | Results: 125 passed, 0 failed |
+| test_ai_legal.gd | **0** | Results: 3956 passed, 0 failed |
+| test_simulation.gd | **0** | Results: 19 passed, 0 failed |
+| test_view_model.gd | **0** | Results: 610 passed, 0 failed |
+| test_save_service.gd | **0** | Results: 32 passed, 0 failed |
+| test_stage_select.gd | **0** | Results: 19 passed, 0 failed |
+| test_ui_layout.gd | **0** | UI layout results: 51 passed, 0 failed |
+| test_shields.gd | **0** | Results: 41 passed, 0 failed |
+
+**13/13 脚本退出码 0，合计 4,999 项断言通过，0 失败。** 与导出前门禁结果完全一致，导出与浏览器验收未引入回归。
+
+## 10. 交付自检结论
+
+- 本地权威材料：GDD v0.2 全文（含 T7/A16/Q10）、`export_presets.cfg`、`project.godot`、模板目录 `version.txt` 均已逐项核对；Godot 导出行为参照 `godot-export` skill（其引用 Godot 官方导出文档）。
+- 实测核对项：预设单线程/渲染器/横屏、模板版本匹配、导出退出码、12 文件清单与字节数、zip 大小、4 次首屏计时、网络 0 失败、控制台 0 error、完整通关 13 回合、刷新进度保留、IndexedDB 库与存档内容直读、导出前后两轮全量测试真实退出码。
+- 发现并修正：导出脚本汇总正则漏配 `test_ui_layout` 的 `UI layout results:` 输出（已改为大小写不敏感匹配，门禁判定本就以退出码为准，不影响本次结论）。
+- 未核实项（已在文中明确标注）：线上部署与线上加载时间、Chromium 以外浏览器、1280×720 精确 Web 视口、移动端。
