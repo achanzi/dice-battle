@@ -1,8 +1,9 @@
 # Web 发布候选版验收记录（M3 / A16）
 
-> 验收日期：2026-12-23（本地时间 UTC+8）
-> 验收人：AI 开发团队（本地实测，全部证据可复核）
-> 结论：**A16 本地静态托管验收通过；线上部署未执行（无可用托管账号，见 §4）**
+> 验收日期：2026-12-23（本地）；2026-12-25 补充线上部署与线上实测（本地时间 UTC+8）
+> 验收人：AI 开发团队（本地 + 线上实测，全部证据可复核）
+> 结论：**A16 本地与线上（GitHub Pages HTTPS）验收均通过**
+> 线上地址：**<https://achanzi.github.io/dice-battle/>**（公开仓库 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)，`gh-pages` 分支，commit `58f4a1b`）
 
 ---
 
@@ -19,7 +20,7 @@
 | 分辨率/方向 | 1280×720 横屏（`window/handheld/orientation=0` = landscape），stretch `canvas_items`/`expand` |
 | 导出命令 | `python scripts/export_web.py`（内部：13 个 headless 测试门禁 → `--headless --export-release "Web" build/web/index.html` → 清单 → zip） |
 | 导出退出码 | 脚本整体 exit=0；导出阶段 exit=0 |
-| 线上地址 | **未部署**（当前环境无可用静态托管账号；不假装已部署，上传要求见 §4） |
+| 线上地址 | **https://achanzi.github.io/dice-battle/**（2026-12-25 部署，GitHub Pages，强制 HTTPS；见 §4.1） |
 
 ## 2. 导出文件清单与大小（build/web/，共 12 个文件）
 
@@ -53,12 +54,26 @@
 | 第 4 次 | 打完一关后刷新 | 6,130 ms |
 
 - HTML `load` 事件本身 ~112–190 ms（引擎 shell 极小）；耗时主体是 wasm 编译 + 引擎启动 + 8.3MB pck 加载。
-- 四次实测范围 **5.7–6.7 秒**（本地回环；线上首屏取决于托管带宽，未测）。
-- wasm/pck 在刷新时未命中 HTTP 缓存（python http.server 不支持范围/强缓存策略），线上启用 CDN 缓存与 gzip/brotli 后预期显著改善（未验证）。
+- 四次实测范围 **5.7–6.7 秒**（本地回环）。
+- wasm/pck 在刷新时未命中 HTTP 缓存（python http.server 不支持范围/强缓存策略）。
+- **线上实测（2026-12-25，GitHub Pages）**：首屏可交互画面 **10,258 ms**（冷加载，经本机代理访问）；`load` 事件 1,137 ms；index.js 传输 69,442 B（gzip 生效，原 279,815 B）、index.wasm 传输 10,248,949 B（gzip，原 39.5MB，2,126ms）、index.pck 传输 8,237,916 B（2,929ms）。线上耗时含真实网络传输，与本地口径不可直接对比。
 
 ## 4. 部署状态与上传要求（交付④）
 
-**未部署。** 当前环境没有可用的静态托管账号/凭证，按约定不假装已部署。需要上传的内容与要求：
+### 4.1 已部署：GitHub Pages（2026-12-25）
+
+| 项目 | 内容 |
+|---|---|
+| 线上地址 | **https://achanzi.github.io/dice-battle/**（入口 `/index.html`，根路径亦可） |
+| 托管 | GitHub Pages（账号 achanzi，经用户确认后使用本机已存 git 凭证） |
+| 仓库 | https://github.com/achanzi/dice-battle （**公开**——免费账号 Pages 仅支持公开仓库；仅含 12 个游戏导出物 + `.nojekyll`，不含源码/凭证） |
+| 发布分支 | `gh-pages`，commit `58f4a1b00757b8dd259f1a00972a28c64d3a6f8a`（经 GitHub Git Data API 上传；git push 通道被本机代理 504 拦截，API 通道正常） |
+| HTTPS | 强制（`https_enforced: true`） |
+| wasm MIME | 实测响应头 `Content-Type: application/wasm`（流式编译可用） |
+| COOP/COEP | 无需（单线程导出） |
+| 更新方式 | 重新导出后，将 `build/web/` 内容更新到 `gh-pages` 分支即可（可复用本次 API 上传方式） |
+
+### 4.2 通用上传要求（迁移到其它托管时适用）
 
 | 项目 | 要求 |
 |---|---|
@@ -79,7 +94,21 @@ python -m http.server 8090 --directory build/web
 
 ## 5. A16 逐条验收结果
 
-验收环境：本地 `http://localhost:8090/index.html`；IDE 内置浏览器 Chromium 142（UA：`...Chrome/142.0.7444.265 Electron/39.8.8...`），Windows 10 x64。
+验收环境：本地 `http://localhost:8090/index.html`（2026-12-23）+ 线上 `https://achanzi.github.io/dice-battle/`（2026-12-25）；IDE 内置浏览器 Chromium 142（UA：`...Chrome/142.0.7444.265 Electron/39.8.8...`），Windows 10 x64。
+
+### 5.0 线上补充实测（2026-12-25，同一构建产物）
+
+| 子项 | 线上结果 | 证据 |
+|---|---|---|
+| HTTPS 打开即玩 | **通过** | `https://achanzi.github.io/dice-battle/` 加载后直接进入选关并开始游玩 |
+| 无 404 / 加载失败 | **通过** | 5 个请求全 200（index.html/js/png/wasm/pck），`failedOnly` 0 条 |
+| 控制台无 error | **通过** | error 0 条、warn 0 条；引擎日志确认 WebGL 2.0 Compatibility、single-threaded |
+| 完整打完一关 | **通过** | 真实点击打完第一章 **13 回合**（与本地同一参谋策略、同一结果），胜利面板「胜利！(第一章·哨站遭遇) 本次★★☆ 最佳★★☆」（截图 08）；日志含 CLASH/CRIT/RETARGET/SHIELD/HEAL/MISS/KILL/BATTLE_END |
+| 刷新后进度保留 | **通过** | 整页刷新后：进度 **1/3**、第 1 章「已通关 最佳★★☆（可重打刷新）」、第 2 章「可挑战」、第 3 章「未解锁」（截图 09） |
+| IndexedDB（HTTPS 安全上下文） | **通过** | `indexedDB.databases()` 返回 `[{"name":"/userfs","version":21}]`，胜利后刷新读回生效 |
+| 横屏布局 | **通过** | 线上另经 720×667、960×719 视口验证，布局正常无裁切（截图 07–09） |
+
+### 5.1 本地实测明细（2026-12-23）
 
 | A16 子项 | 结果 | 证据 |
 |---|---|---|
@@ -114,6 +143,9 @@ python -m http.server 8090 --directory build/web
 | `04_battle_prepare_r12.jpg` | 第 12 回合准备阶段（敌方仅剩守护 1 人） |
 | `05_victory_panel.jpg` | 第 13 回合胜利面板：本次★★☆ 最佳★★☆；日志含 KILL/BATTLE_END |
 | `06_after_reload_progress.jpg` | 刷新后选关：进度 1/3、第 1 章已通关最佳★★☆、第 2 章可挑战、第 3 章未解锁 |
+| `07_online_stage_select.jpg` | **线上**（2026-12-25）选关初始界面（HTTPS） |
+| `08_online_victory.jpg` | **线上**第 13 回合胜利面板：本次★★☆ 最佳★★☆；日志含 KILL/BATTLE_END |
+| `09_online_after_reload.jpg` | **线上**刷新后选关：进度 1/3、第 1 章已通关最佳★★☆、第 2 章可挑战、第 3 章未解锁 |
 
 ## 7. 全量测试门禁结果（导出前，13 个脚本全部 exit=0）
 
@@ -138,7 +170,7 @@ python -m http.server 8090 --directory build/web
 
 ## 8. 已知问题与限制
 
-1. **线上未部署**：无托管账号，线上 HTTPS 地址、线上首屏时间、线上带宽表现均未验证（§4 给出上传要求）。
+1. ~~线上未部署~~ **已解决（2026-12-25）**：已部署 GitHub Pages 并完成线上 A16 实测（§4.1、§5.0）。注意：免费账号 Pages 要求仓库公开；国内部分网络访问 `github.io` 可能不稳定（本次经本机代理实测正常）。
 2. **浏览器覆盖有限**：仅 Chromium 142 内核实测；Firefox/Safari/Edge/移动端未测（§5 表）。
 3. **包体较大**：wasm 37.68MB + pck 7.93MB（zip 后 17.60MB）。pck 中含 8.3MB 中文字体（NotoSansSC）与历史验收截图（`screenshots/*.png` 被 `all_resources` 过滤器打包）。Q10 硬指标未定，暂不优化；后续可考虑字体子集化与导出排除截图目录（需总导演确认后另行任务）。
 4. **刷新时 wasm/pck 未命中缓存**：本地 python http.server 的缓存策略所致；线上托管建议配置强缓存（未验证效果）。
