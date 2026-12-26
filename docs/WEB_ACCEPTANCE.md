@@ -1,8 +1,8 @@
 # Web 发布候选版验收记录（M3 / A16）
 
-> 验收日期：2026-12-23（本地）；2026-12-25 补充线上部署与线上实测（本地时间 UTC+8）
+> 验收日期：2026-12-23（本地）；2026-12-25 线上部署与首轮实测；2026-12-26 完整自动化线上验收（本地时间 UTC+8）
 > 验收人：AI 开发团队（本地 + 线上实测，全部证据可复核）
-> 结论：**A16 本地与线上（GitHub Pages HTTPS）验收均通过**
+> 结论：**A16 本地与线上（GitHub Pages HTTPS）验收均通过**；最终自动化验收 **34/34 项通过，exit=0**（§5.2）
 > 线上地址：**<https://achanzi.github.io/dice-battle/>**（公开仓库 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)，`gh-pages` 分支，commit `58f4a1b`）
 
 ---
@@ -12,7 +12,8 @@
 | 项目 | 内容 |
 |---|---|
 | 构建基线 commit | `b2c5ad685f155dd532d59d066a787f6ea2a278bc`（M2 baseline，2026-12-23 22:37:46 +0800） |
-| 导出脚本/文档 commit | 见本次 M3 收尾提交（`git log` 中 "M3: web release candidate" 一条） |
+| 构建 commit | `e71f50a`（M3: web release candidate，导出脚本 + 测试门禁 + 本地 A16 证据 + 本文件） |
+| 部署 commit | `13800bb`（M3: deploy to GitHub Pages + 线上证据）；线上 `gh-pages` commit `58f4a1b00757b8dd259f1a00972a28c64d3a6f8a` |
 | Godot 版本 | 4.7.2.stable.official.ed1daf0bf（`D:/Godot/Godot_v4.7.2-stable_win64.exe`） |
 | 导出模板 | `D:/Godot/editor_data/export_templates/4.7.2.stable/`，`version.txt` = `4.7.2.stable`，与编辑器版本完全一致；含 `web_nothreads_release.zip` |
 | 导出预设 | `[preset.0] name="Web"`，`variant/thread_support=false`（单线程）、`variant/extensions_support=false`，`export_path="build/web/index.html"` |
@@ -57,6 +58,9 @@
 - 四次实测范围 **5.7–6.7 秒**（本地回环）。
 - wasm/pck 在刷新时未命中 HTTP 缓存（python http.server 不支持范围/强缓存策略）。
 - **线上实测（2026-12-25，GitHub Pages）**：首屏可交互画面 **10,258 ms**（冷加载，经本机代理访问）；`load` 事件 1,137 ms；index.js 传输 69,442 B（gzip 生效，原 279,815 B）、index.wasm 传输 10,248,949 B（gzip，原 39.5MB，2,126ms）、index.pck 传输 8,237,916 B（2,929ms）。线上耗时含真实网络传输，与本地口径不可直接对比。
+- **线上最终实测（2026-12-26，Playwright 无头 Chromium，走本机代理）**：`waitFirstFrame` **5,442 ms**（canvas 首次出现非黑像素），导航到首帧 **6,928 ms**。口径同上，含真实网络传输与 wasm 编译。
+
+> 网络说明：本机直连 `github.io` 实测仅约 **58 KB/s**（200s 仅下载 11.7 MB / 39.5 MB），走本机 HTTP 代理可达 **4.6 MB/s**（39.5 MB / 8.55s）。Playwright 不读 `HTTP_PROXY`/`HTTPS_PROXY` 环境变量，`scripts/web_acceptance.mjs` 已显式传入 `chromium.launch({proxy})`；未走代理时会因下载过慢触发首帧等待超时（退出码 2）。这是本机网络条件限制，不是游戏或部署产物缺陷（同一 `build/web/` 在本地 `http://localhost:8091` 4.4s 正常启动）。
 
 ## 4. 部署状态与上传要求（交付④）
 
@@ -108,6 +112,47 @@ python -m http.server 8090 --directory build/web
 | IndexedDB（HTTPS 安全上下文） | **通过** | `indexedDB.databases()` 返回 `[{"name":"/userfs","version":21}]`，胜利后刷新读回生效 |
 | 横屏布局 | **通过** | 线上另经 720×667、960×719 视口验证，布局正常无裁切（截图 07–09） |
 
+### 5.2 最终自动化线上全量验收（2026-12-26，34/34 通过，exit=0）
+
+命令（项目根目录，需设置 `HTTPS_PROXY`；Python 仅用于本脚本之外的导出）：
+
+```bash
+node scripts/web_acceptance.mjs --out screenshots/web_online
+# 实际输出：checks: 34/34 passed, exit=0；报告 screenshots/web_online/report.json
+```
+
+环境：Playwright 无头 Chromium（Chrome/142），1280×720 起步，线上 HTTPS 地址，全新存档（无 IndexedDB 数据）。
+判定方式：**不使用固定坐标、不依赖 console 日志**（`view/` 无 `print`，日志只写 `RichTextLabel`；`BattleView.gd:203` 的 `fit_content` 使详情面板撑高、操作列与骰子池上下位移）。脚本在页面内用 `gl.readPixels` + 连通域/行带切分定位控件，只回传 JSON；回放交给游戏自带「自动播放」推进，速度通过选关界面既有下拉框设为「快速」（`settings.replaySpeed=fast`，存档仍为全新 0/3）。
+
+| # | A16 / 交付项 | 实测结果 | 证据 |
+|---|---|---|---|
+| 1 | WebGL 2.0 / Compatibility 渲染后端 | **通过** | 引擎日志 `OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility`；`canvas.getContext('webgl2')` 成功 |
+| 2 | 新存档第 2/3 关锁定 | **通过** | 3 关卡卡文字亮像素 `ink=977,0,0`（锁定卡 `modulate=0.55` 压暗文字） |
+| 3 | 新存档点击第 2/3 关无法进入 | **通过** | 真实鼠标点击后仍停留选关（`01`、`02`） |
+| 4 | 故意打输第 1 关（30 回合上限按存活/Hp 判负） | **通过** | 失败面板「失败… 失败/平局不解锁进度，可重试」，2 按钮（`04`） |
+| 5 | **失败不解锁下一关** | **通过** | 失败后第 2 关 `ink2=0` 仍锁定，点击无法进入（`05`） |
+| 6 | 失败后可重试第 1 关 | **通过** | 重新进入第 1 关成功 |
+| 7 | 参谋策略完整打通第 1 关 | **通过** | **13 回合**胜利，本次★★☆ 最佳★★☆，3 按钮（`06`） |
+| 8 | 第 1 关胜利后 IndexedDB 落盘 | **通过** | 1,184 ms 后读回 `{"clearedStages":{"stage_01":2},"unlockedStage":"stage_02",...}` |
+| 9 | **赢一关后刷新页面进度保留** | **通过** | 刷新后 `ink1=1752`（已通关）、`ink2=919`（第 2 关解锁）、`ink3=0`（第 3 关仍锁定）（`07`） |
+| 10 | 参谋策略打通第 2 关 | **通过** | **9 回合**胜利，本次★★★（`08`） |
+| 11 | 赢第 2 关后第 3 关解锁 | **通过** | `ink3=943`，点击可进入（`09`） |
+| 12 | 参谋策略打通第 3 关（末关） | **通过** | **15 回合**胜利，本次★★★，2 按钮面板（`10`） |
+| 13 | 第 3 关胜利后 IndexedDB 落盘 | **通过** | 70 ms 后读回 `{"clearedStages":{"stage_01":2,"stage_02":3,"stage_03":3},...}` |
+| 14 | 全通横幅 + 最终刷新 3/3 | **通过** | 「🎉 全部通关！总星级 ★☆☆ 8/9」；刷新后三关均「已通关」（`11`、`12`） |
+| 15 | IndexedDB `/userfs` 存在且存档含三关 | **通过** | `indexedDB.databases()` → `[{"name":"/userfs","version":21}]`；`FILE_DATA` 最新 timestamp 记录含三关 ID |
+| 16 | 控制台无 error / 无未捕获异常 / 无失败请求或 404 | **通过** | `consoleErrors=[]`、`pageErrors=[]`、`failedRequests=[]` |
+
+横屏分辨率矩阵（每档均截选关 + 战斗两图，并验证可进入战斗、3 关卡卡 / 6 骰子 / 12 英雄卡 / 6 操作按钮齐全）：
+
+| 视口 | 选关卡 | 战斗骰子 | 英雄卡 | 操作按钮 | 可进入战斗 | 结果 | 截图 |
+|---|---:|---:|---:|---:|---|---|---|
+| 1920×1080 | 3 | 6 | 12 | 6 | 是 | **通过** | `13`、`14` |
+| 1366×768 | 3 | 6 | 12 | 6 | 是 | **通过** | `15`、`16` |
+| 1280×720 | 3 | 6 | 12 | 6 | 是 | **通过** | `17`、`18` |
+| 1024×600 | 3 | 6 | 12 | 6 | 是 | **通过** | `19`、`20` |
+| 960×540 | 3 | 6 | 12 | 6 | 是 | **通过** | `21`、`22` |
+
 ### 5.1 本地实测明细（2026-12-23）
 
 | A16 子项 | 结果 | 证据 |
@@ -125,13 +170,14 @@ python -m http.server 8090 --directory build/web
 
 | 浏览器/环境 | 版本 | 视口 | 状态 |
 |---|---|---|---|
+| Playwright 无头 Chromium（线上 HTTPS 全量验收） | Chrome/142，Windows 10 x64 | **1920×1080、1366×768、1280×720、1024×600、960×540** | **已测**（3 关完整通关 + 失败不解锁 + 刷新存档 + 5 档矩阵，§5.2） |
 | IDE 内置浏览器（Chromium/Electron） | Chrome 142.0.7444.265 / Electron 39.8.8，Windows 10 x64 | 690×719、456×673、726×673（DPR 2） | **已测**（完整通关+刷新存档） |
-| Chrome（独立安装版） | — | — | **未测** |
+| Chrome（独立安装版，有头 GUI） | — | — | **未测**（仅 Chromium 142 内核无头/内置浏览器实测） |
 | Edge | — | — | **未测** |
 | Firefox | — | — | **未测** |
 | Safari（macOS/iOS） | — | — | **未测** |
 | Android 浏览器/微信内置 | — | — | **未测** |
-| 1280×720 精确视口 | — | — | **未测**（Web 端）；桌面端由 headless 布局测试覆盖 |
+| 1280×720 精确视口 | — | 1280×720 | **已测**（Web 端 §5.2 矩阵；桌面端另有 headless 布局测试 51 断言） |
 
 ## 6. 截图证据（screenshots/web_acceptance/）
 
@@ -146,6 +192,22 @@ python -m http.server 8090 --directory build/web
 | `07_online_stage_select.jpg` | **线上**（2026-12-25）选关初始界面（HTTPS） |
 | `08_online_victory.jpg` | **线上**第 13 回合胜利面板：本次★★☆ 最佳★★☆；日志含 KILL/BATTLE_END |
 | `09_online_after_reload.jpg` | **线上**刷新后选关：进度 1/3、第 1 章已通关最佳★★☆、第 2 章可挑战、第 3 章未解锁 |
+
+### 最终自动化验收截图（screenshots/web_online/，§5.2）
+
+| 文件 | 内容 |
+|---|---|
+| `01_fresh_select.png` / `02_fresh_locked_click.png` | 全新存档选关（2/3 关锁定灰显）及点击锁定关无效 |
+| `03_stage1_prepare.png` | 第 1 关准备阶段（12 英雄、骰子池、操作列） |
+| `04_stage1_defeat_panel.png` | 故意打输 30 回合后的失败面板（2 按钮：「再战本关」「返回选关」） |
+| `05_select_after_defeat.png` | 失败后选关：第 2 关仍未解锁 |
+| `06_stage1_victory.png` | 第 1 关 13 回合胜利（本次★★☆，3 按钮） |
+| `07_after_win1_reload.png` | 赢第 1 关后刷新：1/3 已通关、第 2 关解锁、第 3 关锁定 |
+| `08_stage2_victory.png` / `09_select_after_stage2.png` | 第 2 关 9 回合胜利（★★★）及第 3 关解锁 |
+| `10_stage3_victory.png` / `11_all_clear_select.png` | 第 3 关 15 回合胜利（★★★）及全通横幅「总星级 8/9」 |
+| `12_final_reload_3of3.png` | 最终刷新：三关均「已通关」，进度 3/3 |
+| `13`–`22` | 1920×1080 / 1366×768 / 1280×720 / 1024×600 / 960×540 五档选关+战斗布局 |
+| `report.json` | 34 项检查明细、计时、分辨率矩阵、存档内容与错误列表 |
 
 ## 7. 全量测试门禁结果（导出前，13 个脚本全部 exit=0）
 
@@ -170,12 +232,13 @@ python -m http.server 8090 --directory build/web
 
 ## 8. 已知问题与限制
 
-1. ~~线上未部署~~ **已解决（2026-12-25）**：已部署 GitHub Pages 并完成线上 A16 实测（§4.1、§5.0）。注意：免费账号 Pages 要求仓库公开；国内部分网络访问 `github.io` 可能不稳定（本次经本机代理实测正常）。
-2. **浏览器覆盖有限**：仅 Chromium 142 内核实测；Firefox/Safari/Edge/移动端未测（§5 表）。
+1. ~~线上未部署~~ **已解决（2026-12-25）**：已部署 GitHub Pages 并完成线上 A16 全量实测（§4.1、§5.2，34/34 exit=0）。注意：免费账号 Pages 要求仓库公开；国内部分网络访问 `github.io` 可能不稳定（本次经本机代理实测正常）。
+2. **浏览器覆盖有限**：仅 Chromium 142 内核实测；Firefox/Safari/Edge/独立安装版 Chrome/移动端**未测**（§5 表）。
 3. **包体较大**：wasm 37.68MB + pck 7.93MB（zip 后 17.60MB）。pck 中含 8.3MB 中文字体（NotoSansSC）与历史验收截图（`screenshots/*.png` 被 `all_resources` 过滤器打包）。Q10 硬指标未定，暂不优化；后续可考虑字体子集化与导出排除截图目录（需总导演确认后另行任务）。
 4. **刷新时 wasm/pck 未命中缓存**：本地 python http.server 的缓存策略所致；线上托管建议配置强缓存（未验证效果）。
-5. **横屏精确视口未实测**：内置浏览器面板无法固定 1280×720；已用两种非 16:9 视口验证 expand 拉伸正常，桌面端有 headless 布局测试兜底。
+5. **IDBFS 落盘有极短异步窗口**：Godot Web 的 `user://` 经 Emscripten IDBFS `autoPersist`（`setTimeout(startPersist,0)`）异步同步到 IndexedDB；实测胜利后约 70–1,184 ms 完成落盘。若玩家在胜利瞬间（<1s）立刻强刷，理论上存在进度未落盘风险；验收脚本在刷新前轮询存档落盘（§5.2 第 8/13 项）。
 6. **竖屏手机**：GDD 规定横屏横版，未做竖屏适配与提示（MVP 范围外，未测）。
+7. **本机直连 `github.io` 带宽受限（~58 KB/s）**：须走代理才能在合理时间内完成 39.5 MB wasm 下载；验收脚本已显式使用 `HTTPS_PROXY`，详见 §3 网络说明。非游戏缺陷。
 
 ## 9. 导出后全量回归（交付⑥）
 
@@ -200,9 +263,12 @@ python -m http.server 8090 --directory build/web
 
 **13/13 脚本退出码 0，合计 4,999 项断言通过，0 失败。** 与导出前门禁结果完全一致，导出与浏览器验收未引入回归。
 
+2026-12-26 线上最终验收（§5.2）完成后再次复跑同一组 13 个脚本，结果逐项一致：**13/13 退出码 0，4,999 项断言通过，0 失败**（`TOTAL=13 FAIL=0`）。游戏源码自 `e71f50a` 构建以来零改动，线上验收仅修正验收脚本，无需重导出/重部署。
+
 ## 10. 交付自检结论
 
 - 本地权威材料：GDD v0.2 全文（含 T7/A16/Q10）、`export_presets.cfg`、`project.godot`、模板目录 `version.txt` 均已逐项核对；Godot 导出行为参照 `godot-export` skill（其引用 Godot 官方导出文档）。
-- 实测核对项：预设单线程/渲染器/横屏、模板版本匹配、导出退出码、12 文件清单与字节数、zip 大小、4 次首屏计时、网络 0 失败、控制台 0 error、完整通关 13 回合、刷新进度保留、IndexedDB 库与存档内容直读、导出前后两轮全量测试真实退出码。
+- 实测核对项：预设单线程/渲染器/横屏、模板版本匹配、导出退出码、12 文件清单与字节数、zip 大小、4 次本地首屏计时 + 2 次线上首屏计时、网络 0 失败、控制台 0 error、完整通关 3 关（13/9/15 回合）、失败不解锁、刷新进度保留、IndexedDB 库与存档内容直读、5 档分辨率矩阵、导出前后两轮全量测试真实退出码。
 - 发现并修正：导出脚本汇总正则漏配 `test_ui_layout` 的 `UI layout results:` 输出（已改为大小写不敏感匹配，门禁判定本就以退出码为准，不影响本次结论）。
-- 未核实项（已在文中明确标注）：线上部署与线上加载时间、Chromium 以外浏览器、1280×720 精确 Web 视口、移动端。
+- 线上验收工具修正（**游戏源码零改动**，故无需重导出/重部署）：Playwright 不读代理环境变量 → 显式传入 `proxy`；详情面板 `fit_content` 使控件位移 → 改为每次实时像素定位；小分辨率下 3×3 闭运算粘连按钮 → 改用行/列暗像素带切分；IDBFS 保留 `.bak` 旧档 → 直读时按 `timestamp` 取最新记录；回放逐帧点击过慢 → 改用游戏自带「自动播放」+ 页面内 `readPixels` 连通域分析。
+- 未核实项（已在文中明确标注）：在线加载/包体/内存硬指标（GDD Q10 待提供）、Chromium 以外浏览器、移动端、竖屏。
