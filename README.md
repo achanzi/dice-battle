@@ -5,8 +5,10 @@
 
 - 线上试玩：**<https://achanzi.github.io/dice-battle/>**
 - 设计权威：`.codebuddy/rules/GDD.mdc`（GDD v0.2）与 `docs/MVP_RULES.md`（规则冻结）
+- 规则收口：`docs/GDD_v1.0.md`（Q1–Q10 现状 + 待策划确认表，M4-1）
+- 试玩与平衡：`docs/PLAYTEST_v0.2.md`（试玩记录表 + 模拟诊断 + 调整记录，M4-1）
 - 验收记录：`docs/WEB_ACCEPTANCE.md`
-- 基线标签：`v0.2-mvp`
+- 基线标签：`v0.2-mvp`（线上构建；M4-1 平衡 r2 在源码中，待重导出部署）
 
 ---
 
@@ -67,7 +69,20 @@ D:/Godot/Godot_v4.7.2-stable_win64.exe --headless --path . --script res://tests/
 | `test_ui_layout.gd` | 1280×720 布局断言 |
 | `test_shields.gd` | 护盾/真实护盾 |
 
-当前基线：**13/13 退出码 0，合计 4,999 项断言通过**。
+当前基线（M4-1 平衡 r2 后）：**13/13 退出码 0，合计 6,152 项断言通过**。
+（M3 基线为 4,999；`test_battle_service`/`test_ai_legal` 为数据驱动断言，
+敌方数值变化改变对局轨迹从而改变断言次数，0 失败即通过。）
+
+### 3.3 平衡诊断分析（非门禁，M4-1）
+
+```bash
+D:/Godot/Godot_v4.7.2-stable_win64.exe --headless --path . --script res://tests/sim_analysis.gd -- --n=1000 --out=build/sim_analysis.json
+```
+
+三类模式分开统计（`ai_exhaustive` 最优基准 / `ai_coordinate` 线上参谋实际模式 /
+`random_legal` 随机合法下界），覆盖 3 关 + 镜像阵容，输出胜率、平均回合、
+30 回合上限触发率与原因分解、技能使用率（提交/生效双口径）、职位战绩。
+固定种子 20261223 起可复现；结果与调整记录见 `docs/PLAYTEST_v0.2.md`。
 
 ### 3.2 带渲染的 UI 自动操作脚本（非 headless，会弹窗）
 
@@ -181,7 +196,7 @@ scenes/        main.tscn（唯一主场景）
 ui/            theme.tres（内置思源黑体，保证中文显示）
 tests/         headless 测试 + 带渲染 UI 自动操作脚本
 scripts/       export_web.py（导出门禁）/ web_acceptance.mjs（线上验收）
-docs/          GDD / 规则冻结 / 内容清单 / Web 验收记录
+docs/          GDD / 规则冻结 / GDD_v1.0 收口 / 试玩平衡记录 / 内容清单 / Web 验收记录
 build/web/     Web 导出产物（git 忽略）
 ```
 

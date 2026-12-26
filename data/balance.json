@@ -1,19 +1,19 @@
 {
-  "version": "provisional-v0.1",
-  "source_gdd": "docs/GDD.md §5.1；docs/MVP_CONTENT.md §5",
-  "note": "战斗规则冻结值在 rules_config.json（勿重复定义）；本表放关卡难度等非规则数值。占位初版。",
+  "version": "m4-1-balance-r2",
+  "source_gdd": "docs/GDD.md §5.1；docs/MVP_CONTENT.md §5；docs/PLAYTEST_v0.2.md §5（调整依据）",
+  "note": "战斗规则冻结值在 rules_config.json（勿重复定义）；本表放关卡难度等非规则数值。r2（2026-12-26）：r1 把 stage_03 调到 1.5/1.35 过猛（参谋胜率 59%、92% 拖满30回合、exhaustive 仅 20.7%），回调为 1.25/1.20；01/02 保留 r1 值。历史：r0=1.0/1.05/1.15，r1=1.1·1.05/1.3·1.2/1.5·1.35。依据见 PLAYTEST_v0.2 §5。",
   "stage_difficulty": {
     "stage_01": {
-      "hp_mult": 1.0,
-      "atk_mult": 1.0
-    },
-    "stage_02": {
-      "hp_mult": 1.05,
+      "hp_mult": 1.1,
       "atk_mult": 1.05
     },
+    "stage_02": {
+      "hp_mult": 1.3,
+      "atk_mult": 1.2
+    },
     "stage_03": {
-      "hp_mult": 1.15,
-      "atk_mult": 1.15
+      "hp_mult": 1.25,
+      "atk_mult": 1.2
     }
   },
   "stage_stars": {
