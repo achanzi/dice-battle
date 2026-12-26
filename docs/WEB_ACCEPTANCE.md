@@ -1,9 +1,9 @@
 # Web 发布候选版验收记录（M3 / A16）
 
-> 验收日期：2026-12-23（本地）；2026-12-25 线上部署与首轮实测；2026-12-26 完整自动化线上验收（本地时间 UTC+8）
+> 验收日期：2026-12-23（本地）；2026-12-25 线上部署与首轮实测；2026-12-26 完整自动化线上验收（本地时间 UTC+8）；**2026-12-26 M4-1 平衡 r2 重导出重部署后复验（§5.3）**
 > 验收人：AI 开发团队（本地 + 线上实测，全部证据可复核）
-> 结论：**A16 本地与线上（GitHub Pages HTTPS）验收均通过**；最终自动化验收 **34/34 项通过，exit=0**（§5.2）
-> 线上地址：**<https://achanzi.github.io/dice-battle/>**（公开仓库 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)，`gh-pages` 分支，commit `58f4a1b`）
+> 结论：**A16 本地与线上（GitHub Pages HTTPS）验收均通过**；r0 构建 34/34（§5.2）、**r2 构建复验 34/34，exit=0**（§5.3）
+> 线上地址：**<https://achanzi.github.io/dice-battle/>**（公开仓库 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)，`gh-pages` 分支，当前 commit `44862c3`，M4-1 r2 构建）
 
 ---
 
@@ -11,9 +11,9 @@
 
 | 项目 | 内容 |
 |---|---|
-| 构建基线 commit | `b2c5ad685f155dd532d59d066a787f6ea2a278bc`（M2 baseline，2026-12-23 22:37:46 +0800） |
-| 构建 commit | `e71f50a`（M3: web release candidate，导出脚本 + 测试门禁 + 本地 A16 证据 + 本文件） |
-| 部署 commit | `13800bb`（M3: deploy to GitHub Pages + 线上证据）；线上 `gh-pages` commit `58f4a1b00757b8dd259f1a00972a28c64d3a6f8a` |
+| 构建基线 commit | r0：`b2c5ad6`（M2 baseline）；**r2（当前线上）：`f128705`（M4-1 平衡 r2，2026-12-26）** |
+| 构建 commit | r0：`e71f50a`；r2：`f128705` 工作区导出（`python scripts/export_web.py` exit=0，门禁 13/13、6,152 断言） |
+| 部署 commit | r0：`13800bb` → gh-pages `58f4a1b`；**r2：gh-pages `44862c3435f4878fcb52a121264d1d777f784eed`（父 58f4a1b，git push openssl 后端+代理，快进推送）** |
 | Godot 版本 | 4.7.2.stable.official.ed1daf0bf（`D:/Godot/Godot_v4.7.2-stable_win64.exe`） |
 | 导出模板 | `D:/Godot/editor_data/export_templates/4.7.2.stable/`，`version.txt` = `4.7.2.stable`，与编辑器版本完全一致；含 `web_nothreads_release.zip` |
 | 导出预设 | `[preset.0] name="Web"`，`variant/thread_support=false`（单线程）、`variant/extensions_support=false`，`export_path="build/web/index.html"` |
@@ -152,6 +152,38 @@ node scripts/web_acceptance.mjs --out screenshots/web_online
 | 1280×720 | 3 | 6 | 12 | 6 | 是 | **通过** | `17`、`18` |
 | 1024×600 | 3 | 6 | 12 | 6 | 是 | **通过** | `19`、`20` |
 | 960×540 | 3 | 6 | 12 | 6 | 是 | **通过** | `21`、`22` |
+
+### 5.3 M4-1 平衡 r2 重部署后线上复验（2026-12-26，34/34 通过，exit=0）
+
+背景：M4-1 调整 `data/balance.json`（r2：stage_01 1.10/1.05、stage_02 1.30/1.20、stage_03 1.25/1.20，详见 `docs/PLAYTEST_v0.2.md` §5）。按纪律走完整链路：**重跑门禁 → 重导出 → 重部署 → 线上复验**，未只改线上产物。
+
+实际命令与结果：
+
+```bash
+python scripts/export_web.py                    # exit=0；门禁 13/13、6,152 断言；12 文件 47.56MB，zip 19.11MB
+# gh-pages 更新（临时 index 构建提交，不动工作区/main）：
+git push https://github.com/achanzi/dice-battle.git 44862c3:refs/heads/gh-pages
+#   → 58f4a1b..44862c3（快进），exit=0
+node scripts/web_acceptance.mjs --out screenshots/web_online
+#   → checks: 34/34 passed, exit=0（09:32:01→09:39:41 UTC，7m40s）
+```
+
+线上产物核验：`index.html` 5,454 B、`index.pck` 10,028,160 B（application/octet-stream）、`index.wasm` 39,514,754 B（application/wasm），与新导出清单逐字节一致；`main` 分支与 `v0.2-mvp` 标签未受影响。
+
+r2 复验关键结果（与 r0 §5.2 对照）：
+
+| 项 | r0（2026-12-26 上午） | **r2（本次）** |
+|---|---|---|
+| 34 项检查 | 34/34 exit=0 | **34/34 exit=0** |
+| 必败局 | 30 回合判负、不解锁、可重试 | 同（30 回合，行为不变） |
+| 参谋通关回合 | 13 / 9 / 15 | **15 / 15 / 18**（难度上调生效） |
+| 星级 | ★2 / ★3 / ★3（8/9） | **★2 / ★2 / ★1（5/9）**（存档 `{"stage_01":2,"stage_02":2,"stage_03":1}`；第3关 18 回合>15 失快速星且 1★ 说明有减员；第2关 15 回合压线，2★ 的具体组合存档不区分，未核实） |
+| 刷新进度保留 / IndexedDB | 通过 | 通过（落盘 1,611ms / 101ms，窗口略变，已知限制⑤仍适用） |
+| console error / 404 | 0 | 0 |
+| 首帧 | 5,442ms | 14,300ms（本次网络波动，非构建回归；wasm 字节数与 r0 完全一致） |
+| 5 档分辨率矩阵 | 全通过 | 全通过（截图 13–22 已覆盖为 r2 构建） |
+
+星级从 8/9 降到 5/9 正是 r2 的设计意图（星级区分度提高，见 PLAYTEST §5.2 结论 5）；「失败/平局不解锁」「胜利才记进度」等规则行为零变化。
 
 ### 5.1 本地实测明细（2026-12-23）
 

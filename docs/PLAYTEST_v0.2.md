@@ -20,6 +20,8 @@
 
 整轮自动化（含失败局 + 三关 + 刷新验证 + 5 档分辨率矩阵，共 34 项检查）耗时 **6m51s**（07:19:10→07:26:01 UTC），34/34 通过，console error / page error / 404 均为 0。首帧 5,442ms（经代理）。
 
+**r2 部署后复验局（2026-12-26 09:32–09:39 UTC，同一脚本同一策略，新难度）**：必败局仍 30 回合判负；参谋三关 **15 / 15 / 18 回合** 全胜，星级 **★2 / ★2 / ★1（总 5/9）**；34/34 exit=0，落盘 1,611ms / 101ms，首帧 14,300ms（网络波动）。对照 r0 的 13/9/15 与 8/9：难度递进与星级区分度变化在线上真实生效。
+
 ### 1.1 人工试玩空白表（供真人试玩填写）
 
 | 局 | 日期/试玩人 | 关卡 | 胜负 | 回合数 | 时长（分） | Bug/异常 | 主观评分（1–5） | 备注 |
@@ -252,5 +254,5 @@ r1 完整数据存档：`build/sim_analysis_after.json`、`build/balance_r1.json
 - 事实核对：本文所有模拟数字取自 `build/sim_analysis_before.json` / `sim_analysis_after.json`（r1）/ `sim_analysis_r2.json` 与对应 `.log` 原文；线上局数据取自 `screenshots/web_online/report.json`；门禁数字取自 `build/reg_*.log` / `build/reg_r2_*.log` 的 Results 行。
 - 已修正错误：r1 stage_03 过猛（参谋 59%）→ r2 回调并复测；文档初稿曾把「星级分档」误写为本轮已调 → 已更正为候选方案（需改代码，超出约束）。
 - 范围核对：`git status` 仅 `data/balance.json` 修改 + 新增 `docs/GDD_v1.0.md`、`docs/PLAYTEST_v0.2.md`、`tests/sim_analysis.gd`（另更新 `README.md` 文档索引与基线说明）；`core/`、`view/`、`rules_config.json`、英雄/技能/敌人/关卡 JSON 零改动。
-- 部署状态：**r2 难度仅存在于源码，线上仍是 `v0.2-mvp` 构建（r0 难度）**。按纪律需重导出→重部署→线上复验后才生效；该步骤涉及 gh-pages 覆盖，待用户确认后另行执行（见交付报告）。
+- 部署状态：**r2 已上线（2026-12-26，经用户确认）**。完整链路：`python scripts/export_web.py` exit=0（门禁 13/13、6,152 断言）→ gh-pages 快进推送 `58f4a1b..44862c3` → `node scripts/web_acceptance.mjs` **34/34 exit=0**。线上参谋通关回合 15/15/18（r0 为 13/9/15），星级 ★2/★2/★1 总 5/9（r0 为 8/9），难度与星级区分度变化符合 r2 设计意图；规则行为（失败不解锁、刷新保留等）零变化。详见 `docs/WEB_ACCEPTANCE.md` §5.3。`main` 与 `v0.2-mvp` 标签未动。
 - 未核实项如实标注：真人主观试玩未进行（§1.1 待填）；V4 瞬刷丢进度未复现；r2 参谋 stage_03 上限率未达标（§5.2 结论 4）。

@@ -8,7 +8,7 @@
 - 规则收口：`docs/GDD_v1.0.md`（Q1–Q10 现状 + 待策划确认表，M4-1）
 - 试玩与平衡：`docs/PLAYTEST_v0.2.md`（试玩记录表 + 模拟诊断 + 调整记录，M4-1）
 - 验收记录：`docs/WEB_ACCEPTANCE.md`
-- 基线标签：`v0.2-mvp`（线上构建；M4-1 平衡 r2 在源码中，待重导出部署）
+- 基线标签：`v0.2-mvp`；**线上现为 M4-1 平衡 r2 构建**（gh-pages `44862c3`，源码 `f128705`，线上复验 34/34）
 
 ---
 
@@ -139,9 +139,27 @@ Web 存档走 IndexedDB（库名 `/userfs`，Emscripten FS）。清空线上/本
 
 线上地址 <https://achanzi.github.io/dice-battle/>，仓库
 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)（**公开**——免费账号 Pages 仅支持公开仓库），
-发布分支 `gh-pages`，仅含导出物 + `.nojekyll`，不含源码与凭证。
+发布分支 `gh-pages`（当前 `44862c3`，M4-1 r2 构建），仅含导出物 + `.nojekyll`，不含源码与凭证；
+源码在 `main` 分支（含测试/文档，无凭证，`build/` 已忽略）。
 
 更新流程：重新导出 → 把 `build/web/` 内容更新到 `gh-pages` 分支根目录 → 等 Pages 构建完成。
+M4-1 实测可用的免切换工作区做法（临时 index 构建提交后直推）：
+
+```bash
+git fetch <url> gh-pages:refs/remotes/tmp-remote/gh-pages
+export GIT_INDEX_FILE=$PWD/build/ghpages.index
+git read-tree refs/remotes/tmp-remote/gh-pages
+for f in build/web/*; do
+  git update-index --add --cacheinfo 100644,$(git hash-object -w "$f"),"$(basename "$f")"
+done
+commit=$(git commit-tree $(git write-tree) -p refs/remotes/tmp-remote/gh-pages -m "deploy: web build")
+unset GIT_INDEX_FILE
+git push <url> $commit:refs/heads/gh-pages   # 快进推送，无需 force
+```
+
+若 `git push` 报 `schannel: server closed abruptly`：加
+`-c http.sslBackend=openssl -c http.proxy="$HTTPS_PROXY" -c http.version=HTTP/1.1`
+（本项目实测有效，M4-1 源码/标签/部署推送均用此通道）。
 
 ```bash
 # 方式 A：常规 git（网络通畅时）
