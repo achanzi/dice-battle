@@ -1,7 +1,7 @@
 {
-  "version": "provisional-v0.2",
+  "version": "m4-2a-skills-r1",
   "source_gdd": "docs/GDD.md §2.5；docs/MVP_RULES.md §1.4/GAP-4；docs/HERO_ROSTER.md v0.1（代表英雄技能）",
-  "note": "damage 类 basePower=atk 倍率；heal/shield basePower=绝对值；buff/debuff 用 stat+modPercent。heal/shield/buff 目标侧 ally（GAP-4）。与 heroes.json 同步替换为 6 名代表英雄的技能；保留 ID 与耗能以维持 enemies.json 与测试引用。复合/全体/多段效果仅落主效果（引擎当前单效果），其余为扩展项。",
+  "note": "damage 类 basePower=atk 倍率；heal/shield basePower=绝对值；buff/debuff 用 stat+modPercent。heal/shield/buff 目标侧 ally（GAP-4）。与 heroes.json 同步替换为 6 名代表英雄的技能；保留 ID 与耗能以维持 enemies.json 与测试引用。复合/全体/多段效果仅落主效果（引擎当前单效果），其余为扩展项。m4-2a（2026-12-26，经用户追加授权）：skill_mage 落雷 energyCost 4→3——PLAYTEST_v0.2 §6.1 P1 参谋提交率仅 0.03–1.1%，cost 4 攒能期间普攻 EV 更高；只调 AI 权重三版同 n=300 实测提交率 1.02%→0.86%→0.55% 不升反降，故经授权改本项 cost。basePower、其余技能耗能与回复量（磐石壁 300/回春术 320）零改动；rules_config.json、balance.json 零改动。",
   "skills": [
     {"id": "basic_archer", "name": "速射", "kind": "basic", "effectType": "damage", "basePower": 1.0, "damageType": "physical", "energyCost": 0, "targetRule": "any_enemy", "targetSide": "enemy", "duration": 0},
     {"id": "basic_mage", "name": "电击", "kind": "basic", "effectType": "damage", "basePower": 1.0, "damageType": "magic", "energyCost": 0, "targetRule": "any_enemy", "targetSide": "enemy", "duration": 0},
@@ -11,7 +11,7 @@
     {"id": "basic_vanguard", "name": "疾斩", "kind": "basic", "effectType": "damage", "basePower": 1.0, "damageType": "physical", "energyCost": 0, "targetRule": "any_enemy", "targetSide": "enemy", "duration": 0},
     {"id": "basic_grunt", "name": "劈砍", "kind": "basic", "effectType": "damage", "basePower": 1.0, "damageType": "physical", "energyCost": 0, "targetRule": "any_enemy", "targetSide": "enemy", "duration": 0},
     {"id": "skill_archer", "name": "贯甲箭", "kind": "active", "effectType": "damage", "basePower": 2.0, "damageType": "physical", "energyCost": 3, "targetRule": "any_enemy", "targetSide": "enemy", "duration": 0},
-    {"id": "skill_mage", "name": "落雷", "kind": "active", "effectType": "damage", "basePower": 2.0, "damageType": "magic", "energyCost": 4, "targetRule": "any_enemy", "targetSide": "enemy", "duration": 0},
+    {"id": "skill_mage", "name": "落雷", "kind": "active", "effectType": "damage", "basePower": 2.0, "damageType": "magic", "energyCost": 3, "targetRule": "any_enemy", "targetSide": "enemy", "duration": 0},
     {"id": "skill_tank", "name": "磐石壁", "kind": "active", "effectType": "shield", "basePower": 300, "damageType": "none", "energyCost": 3, "targetRule": "any_ally", "targetSide": "ally", "duration": 2},
     {"id": "skill_shield", "name": "庇护光环", "kind": "active", "effectType": "shield", "basePower": 180, "damageType": "none", "energyCost": 4, "targetRule": "any_ally", "targetSide": "ally", "duration": 2},
     {"id": "skill_healer", "name": "回春术", "kind": "active", "effectType": "heal", "basePower": 320, "damageType": "none", "energyCost": 3, "targetRule": "any_ally", "targetSide": "ally", "duration": 0},

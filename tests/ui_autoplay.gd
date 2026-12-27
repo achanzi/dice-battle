@@ -8,14 +8,22 @@ extends SceneTree
 var _passed := 0
 var _failed := 0
 var _ui: Control
+var _gr: Control
 
 func _initialize() -> void:
 	DirAccess.open("res://").make_dir_recursive("screenshots")
 	var packed: PackedScene = load("res://scenes/main.tscn")
-	_ui = packed.instantiate()
-	root.add_child(_ui)
+	_gr = packed.instantiate()
+	root.add_child(_gr)
 	await process_frame
 	await process_frame
+	# M2-4 起主场景根节点是 GameRoot（选关→战斗），需先进第 1 关拿到 BattleView。
+	var select: Control = _gr.get_child(0)
+	await _shot("00_stage_select")
+	select._cards["stage_01"].pressed.emit()
+	await process_frame
+	await process_frame
+	_ui = _gr.get_child(0)
 	await _shot("01_initial")
 	_check(_ui._phase == "prepare", "初始为准备阶段")
 	_check(_ui._round_label.text.contains("第 1 回合"), "顶部显示回合数")
@@ -53,20 +61,40 @@ func _initialize() -> void:
 	var readiness: Dictionary = _ui._vm.lock_readiness("R", _ui._plan)
 	_check(bool(readiness["ready"]), "参谋方案通过合法性校验")
 	await _shot("03_plan_ready")
+	# M4-2a：锁定前确认层。先点锁定 → 弹确认（仍在准备阶段），确认后才结算。
 	_ui._lock_btn.pressed.emit()
-	_check(_ui._phase == "replay", "锁定后进入结算播放")
+	_check(_ui._confirm_panel.visible, "点锁定先弹出确认层")
+	_check(_ui._phase == "prepare", "确认前仍处准备阶段（未提交结算）")
+	_check(_ui._undo_btn.disabled and _ui._auto_btn.disabled, "确认层打开时编辑操作禁用")
+	await _shot("03b_lock_confirm")
+	# 取消：回到准备阶段，方案保留
+	_ui._confirm_cancel_btn.pressed.emit()
+	_check(not _ui._confirm_panel.visible and _ui._phase == "prepare", "取消确认回到准备阶段")
+	_check(not _ui._plan["actions"].is_empty(), "取消后方案保留")
+	_ui._lock_btn.pressed.emit()
+	await process_frame
+	_ui._confirm_ok_btn.pressed.emit()
+	_check(_ui._phase == "replay", "确认后进入结算播放")
 	_ui._next_btn.pressed.emit()
 	_ui._next_btn.pressed.emit()
 	_ui._next_btn.pressed.emit()
 	await _shot("04_replay")
 	_ui._playall_btn.pressed.emit()
 
-	# 后续回合：参谋→锁定→播放到底，直至胜负
+	# 后续回合：参谋→锁定（确认）→播放到底，直至胜负。
+	# 自动播放是按帧计时的，必须真正等帧推进；此处用 fast 档 + 帧守卫。
+	_ui.replay_speed = "fast"
 	var rounds := 1
 	while _ui._phase != "end" and rounds < 35:
 		_ui._auto_btn.pressed.emit()
 		_ui._lock_btn.pressed.emit()
+		await process_frame
+		_ui._confirm_ok_btn.pressed.emit()
 		_ui._playall_btn.pressed.emit()
+		var guard := 0
+		while _ui._phase == "replay" and guard < 1200:
+			await process_frame
+			guard += 1
 		rounds += 1
 		await process_frame
 	_check(_ui._phase == "end", "战斗在回合上限内结束（共 %d 回合）" % rounds)
@@ -78,6 +106,9 @@ func _initialize() -> void:
 	for t: String in ["CLASH", "MISS", "CRIT", "RETARGET", "KILL", "ENERGY"]:
 		print("log contains %s: %s" % [t, logtext.contains("[%s]" % t)])
 	_check(logtext.contains("[ACTION]") or logtext.contains("[KILL]"), "日志含行动记录")
+	# M4-2a：结算明细行与回合摘要
+	_check(logtext.contains("点数×") and logtext.contains("最终伤害"), "日志含 ACTION 结算明细（点数/最终伤害）")
+	_check(logtext.contains("回合摘要"), "日志含回合结束摘要")
 
 	# 重开本关
 	_ui._restart_btn.pressed.emit()

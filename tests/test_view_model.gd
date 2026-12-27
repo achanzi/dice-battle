@@ -24,6 +24,13 @@ func _initialize() -> void:
 		"test_event_text_chinese_with_type",
 		"test_view_model_pure_logic",
 		"test_get_plan_copy",
+		"test_action_detail_from_core_fields",
+		"test_action_detail_shield_and_zero",
+		"test_order_bar_states",
+		"test_skill_panel_text",
+		"test_round_summary",
+		"test_lock_confirm_text",
+		"test_event_status_markers",
 	]:
 		if call(t) != true:
 			failed += 1
@@ -334,4 +341,191 @@ func test_get_plan_copy() -> bool:
 	got["actions"][1]["die"] = 99
 	assert_eq(int(s.get_plan("R")["actions"][1]["die"]), 1, "get_plan 返回副本不影响内部")
 	assert_eq(s.get_plan("L"), {"actions": {}}, "未提交方为空方案")
+	return true
+
+# --- M4-2a：可读性映射（结算明细/顺序条/技能面板/回合摘要/锁定确认/状态标记） ---
+
+## 合成 ACTION 事件（字段与 ActionResolver 记录口径一致），验证映射只搬运不重算。
+func _sample_action() -> Dictionary:
+	return {"event": "ACTION", "round": 2, "order_index": 3, "side": "R", "slot": 1,
+		"actor_id": "hero_archer", "skill_id": "basic_archer", "effect_type": "damage",
+		"target_side": "L", "target_slot": 2, "target_id": "e_grunt",
+		"actor_die": 5, "target_die": 2, "point_multiplier": 2.0, "counter_multiplier": 1.5,
+		"hit_chance": 0.9, "crit": true, "defense_reduction": 0.25,
+		"damage": 300, "absorbed": 40, "absorbed_true": 10, "hp_before": 500, "hp_after": 250}
+
+func test_action_detail_from_core_fields() -> bool:
+	var s := start()
+	var vm := new_vm(s)
+	var ev := _sample_action()
+	var d: Dictionary = vm.action_detail(ev)
+	assert_eq(d["valid"], true, "ACTION 有明细")
+	# 数值全部直取 core 事件字段，禁止 UI 重算
+	assert_eq(float(d["point_multiplier"]), 2.0, "点数倍率直取事件")
+	assert_eq(float(d["counter_multiplier"]), 1.5, "克制倍率直取事件")
+	assert_eq(float(d["defense_reduction"]), 0.25, "防御减伤直取事件")
+	assert_eq(d["crit"], true, "暴击直取事件")
+	assert_eq(int(d["damage"]), 300, "最终伤害直取事件")
+	assert_eq(int(d["hp_before"]), 500, "hp_before 直取")
+	assert_eq(int(d["hp_after"]), 250, "hp_after 直取")
+	var txt: String = d["text"]
+	assert_eq(txt.contains("×2.0"), true, "明细含点数倍率 ×2.0")
+	assert_eq(txt.contains("×1.5"), true, "明细含克制 ×1.5")
+	assert_eq(txt.contains("暴击"), true, "明细含暴击标记")
+	assert_eq(txt.contains("25%"), true, "明细含防御减伤 25%")
+	assert_eq(txt.contains("300"), true, "明细含最终伤害 300")
+	assert_eq(txt.contains("500→250"), true, "明细含 HP 变化")
+	assert_eq(txt.contains("护盾"), true, "双盾吸收有文字")
+	# 非伤害 ACTION（HEAL 等）不给伤害明细
+	var heal := {"event": "HEAL", "side": "R", "slot": 5, "target_side": "R", "target_slot": 3,
+		"amount": 100, "hp_before": 400, "hp_after": 500, "point_multiplier": 2.0}
+	assert_eq(vm.action_detail(heal)["valid"], false, "非 ACTION 无伤害明细")
+	# 真实事件流交叉验证：映射值 == 事件值
+	s.submit_plan("R", full_plan(s, "R"))
+	s.submit_plan("L", full_plan(s, "L"))
+	var res := s.lock_and_resolve()
+	var checked := 0
+	for real: Dictionary in res["events"]:
+		if String(real["event"]) == "ACTION":
+			var rd: Dictionary = vm.action_detail(real)
+			assert_eq(int(rd["damage"]), int(real["damage"]), "真实事件伤害一致")
+			assert_eq(float(rd["point_multiplier"]), float(real["point_multiplier"]), "真实事件点数倍率一致")
+			checked += 1
+	assert_eq(checked > 0, true, "真实流中出现 ACTION")
+	return true
+
+func test_action_detail_shield_and_zero() -> bool:
+	var s := start()
+	var vm := new_vm(s)
+	var ev := _sample_action()
+	ev["absorbed"] = 0
+	ev["absorbed_true"] = 0
+	ev["crit"] = false
+	ev["damage"] = 0
+	ev["hp_before"] = 500
+	ev["hp_after"] = 500
+	var d: Dictionary = vm.action_detail(ev)
+	assert_eq(String(d["text"]).contains("护盾"), false, "无吸收不提护盾")
+	assert_eq(String(d["text"]).contains("暴击"), false, "未暴击不标暴击")
+	assert_eq(String(d["text"]).contains("0"), true, "0 伤害如实显示")
+	return true
+
+func test_order_bar_states() -> bool:
+	var s := start()
+	var vm := new_vm(s)
+	var st := s.get_public_state()
+	# 准备阶段：无当前行动者，下一名 = 顺序首位存活
+	var bar: Array = vm.order_bar(st, -1)
+	assert_eq(bar.size(), 12, "顺序条 12 步")
+	assert_eq(bar[0]["side"], "R", "首步 R1")
+	assert_eq(bar[0]["is_next"], true, "准备阶段首步为下一名")
+	assert_eq(bar[0]["is_current"], false, "准备阶段无当前")
+	assert_eq(String(bar[0]["text"]).contains("下一"), true, "下一名有文字标记（不只靠颜色）")
+	# 回放中：order_index=3（R2）为当前，下一名 = 其后首个存活（L2）
+	var bar2: Array = vm.order_bar(st, 3)
+	assert_eq(bar2[2]["is_current"], true, "order_index=3 为当前")
+	assert_eq(String(bar2[2]["text"]).contains("当前"), true, "当前有文字标记")
+	assert_eq(bar2[3]["is_next"], true, "下一名为其后首个存活")
+	# 死亡单位：文字标记阵亡，且不能成为当前/下一
+	st["teams"]["L"][1]["hp"] = 0  # L2 阵亡
+	var bar3: Array = vm.order_bar(st, 3)
+	assert_eq(String(bar3[3]["text"]).contains("阵亡"), true, "阵亡有文字标记")
+	assert_eq(bar3[3]["is_next"], false, "阵亡不是下一名")
+	assert_eq(bar3[4]["is_next"], true, "下一名跳过阵亡")
+	# 末步当前 → 无下一
+	var bar4: Array = vm.order_bar(st, 12)
+	assert_eq(bar4[11]["is_current"], true, "末步可为当前")
+	var any_next := false
+	for b: Dictionary in bar4:
+		if b["is_next"]:
+			any_next = true
+	assert_eq(any_next, false, "末步之后无下一名")
+	return true
+
+func test_skill_panel_text() -> bool:
+	var s := start()
+	var vm := new_vm(s)
+	# 弓手普攻：消耗/效果/目标范围/点数倍率规则齐全
+	var basic: Dictionary = vm.skill_panel("R", 1, "basic")
+	var bt: String = basic["text"]
+	assert_eq(bt.contains("速射"), true, "面板含技能名")
+	assert_eq(bt.contains("消耗 0"), true, "面板含消耗 0")
+	assert_eq(bt.contains("敌方"), true, "面板含目标范围敌方")
+	assert_eq(bt.contains("×2.0"), true, "面板含大于倍率规则")
+	assert_eq(bt.contains("×0.5"), true, "面板含小于倍率规则")
+	assert_eq(bt.contains("同点"), true, "面板含同点无效规则")
+	assert_eq(basic["available"], true, "普攻可用")
+	# 主动技能能量不足：面板给出原因
+	var active: Dictionary = vm.skill_panel("R", 1, "active")
+	assert_eq(active["available"], false, "第1回合技能不可用")
+	assert_eq(String(active["text"]).contains("能量不足"), true, "面板含不可用原因")
+	assert_eq(String(active["text"]).contains("消耗 3"), true, "面板含消耗 3")
+	# 治疗技能：目标范围友方
+	var heal: Dictionary = vm.skill_panel("R", 5, "active")
+	assert_eq(String(heal["text"]).contains("友方"), true, "治疗面板目标范围友方")
+	assert_eq(String(heal["text"]).contains("治疗"), true, "治疗面板含效果类型")
+	return true
+
+func test_round_summary() -> bool:
+	var s := start()
+	var vm := new_vm(s)
+	s.submit_plan("R", full_plan(s, "R"))
+	s.submit_plan("L", full_plan(s, "L"))
+	var res := s.lock_and_resolve()
+	var sum: Dictionary = vm.round_summary(res["events"])
+	assert_eq(int(sum["round"]) >= 1, true, "摘要有回合号")
+	assert_eq(int(sum["r_damage"]) >= 0, true, "摘要含我方伤害")
+	assert_eq(int(sum["l_damage"]) >= 0, true, "摘要含敌方伤害")
+	assert_eq(int(sum["r_kills"]) + int(sum["l_kills"]) >= 0, true, "摘要含击杀")
+	assert_eq(String(sum["text"]).contains("回合"), true, "摘要文本含回合")
+	assert_eq(String(sum["text"]).contains("伤害"), true, "摘要文本含伤害")
+	# 与逐事件累计交叉验证（同一口径：实际扣血=伤害-双盾吸收）
+	var rd := 0
+	var ld := 0
+	for ev: Dictionary in res["events"]:
+		if String(ev["event"]) == "ACTION":
+			var net: int = int(ev["damage"]) - int(ev.get("absorbed", 0)) - int(ev.get("absorbed_true", 0))
+			if String(ev["side"]) == "R":
+				rd += net
+			else:
+				ld += net
+	assert_eq(int(sum["r_damage"]), rd, "我方伤害=事件累计")
+	assert_eq(int(sum["l_damage"]), ld, "敌方伤害=事件累计")
+	# 能量净变化同样直取 ENERGY 事件 amount，交叉验证
+	var re := 0
+	var le := 0
+	for ev: Dictionary in res["events"]:
+		if String(ev["event"]) == "ENERGY":
+			if String(ev["side"]) == "R":
+				re += int(ev.get("amount", 0))
+			else:
+				le += int(ev.get("amount", 0))
+	assert_eq(int(sum["r_energy"]), re, "我方能量净变化=事件累计")
+	assert_eq(int(sum["l_energy"]), le, "敌方能量净变化=事件累计")
+	assert_eq(String(sum["text"]).contains("能量"), true, "摘要文本含能量变化")
+	return true
+
+func test_lock_confirm_text() -> bool:
+	var s := start()
+	var vm := new_vm(s)
+	var plan := full_plan(s, "R")
+	var txt: String = vm.lock_confirm_text(plan)
+	assert_eq(txt.contains("锁定"), true, "确认文案含锁定")
+	assert_eq(txt.contains("6"), true, "确认文案含行动数 6")
+	assert_eq(txt.contains("不可撤销"), true, "确认文案提示不可撤销")
+	return true
+
+func test_event_status_markers() -> bool:
+	var s := start()
+	var vm := new_vm(s)
+	# 状态标记：颜色之外的文字/符号提示
+	var clash := {"event": "CLASH", "side": "R", "slot": 1, "target_side": "L", "target_slot": 1, "actor_die": 3, "target_die": 3}
+	var miss := {"event": "MISS", "side": "R", "slot": 1, "target_side": "L", "target_slot": 1}
+	var crit := {"event": "CRIT", "side": "R", "slot": 1, "target_side": "L", "target_slot": 1}
+	assert_eq(String(vm.event_text(clash)["text"]).contains("同点"), true, "CLASH 文字标记")
+	assert_eq(String(vm.event_text(miss)["text"]).contains("未命中"), true, "MISS 文字标记")
+	assert_eq(String(vm.event_text(crit)["text"]).contains("暴击"), true, "CRIT 文字标记")
+	# 能量变化事件有明细文案
+	var en := {"event": "ENERGY", "side": "R", "slot": 1, "reason": "skill_cost", "amount": -3, "energy": 2}
+	assert_eq(String(vm.event_text(en)["text"]).contains("能量"), true, "ENERGY 文字含能量")
 	return true

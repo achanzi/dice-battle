@@ -7,8 +7,9 @@
 - 设计权威：`.codebuddy/rules/GDD.mdc`（GDD v0.2）与 `docs/MVP_RULES.md`（规则冻结）
 - 规则收口：`docs/GDD_v1.0.md`（Q1–Q10 现状 + 待策划确认表，M4-1）
 - 试玩与平衡：`docs/PLAYTEST_v0.2.md`（试玩记录表 + 模拟诊断 + 调整记录，M4-1）
+- 体验修复：`docs/UX_FIXES_v0.3.md`（P0/P1 逐条根因与验证 + 战斗可读性/操作反馈/Tween，M4-2a）
 - 验收记录：`docs/WEB_ACCEPTANCE.md`
-- 基线标签：`v0.2-mvp`；**线上现为 M4-1 平衡 r2 构建**（gh-pages `44862c3`，源码 `f128705`，线上复验 34/34）
+- 基线标签：`v0.2-mvp`；**线上现为 M4-2a 构建**（gh-pages `b969048`，AI r5 + 体验修复，门禁 6,944 断言）
 
 ---
 
@@ -139,7 +140,7 @@ Web 存档走 IndexedDB（库名 `/userfs`，Emscripten FS）。清空线上/本
 
 线上地址 <https://achanzi.github.io/dice-battle/>，仓库
 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)（**公开**——免费账号 Pages 仅支持公开仓库），
-发布分支 `gh-pages`（当前 `44862c3`，M4-1 r2 构建），仅含导出物 + `.nojekyll`，不含源码与凭证；
+发布分支 `gh-pages`（当前 `b969048`，M4-2a 构建，父 `44862c3` 快进），仅含导出物 + `.nojekyll`，不含源码与凭证；
 源码在 `main` 分支（含测试/文档，无凭证，`build/` 已忽略）。
 
 更新流程：重新导出 → 把 `build/web/` 内容更新到 `gh-pages` 分支根目录 → 等 Pages 构建完成。

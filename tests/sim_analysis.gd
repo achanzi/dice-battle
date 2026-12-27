@@ -20,6 +20,8 @@ var _skills := {}
 var _roles_by_id := {}
 var _n := DEFAULT_N
 var _out := "build/sim_analysis.json"
+var _cells_filter: Array = []   # M4-2a：--cells=ai_coordinate|stage_03,ai_exhaustive|mirror 只跑指定格（快速迭代）
+var _ai_file := ""              # M4-2a：--ai-file=<path> 用外部 ai 表做同 n 对照实验（不改 data/ai_config.json）
 var _max_rounds := 30
 var _agg := {}
 
@@ -29,6 +31,12 @@ func _initialize() -> void:
 			_n = int(a.substr(4))
 		elif a.begins_with("--out="):
 			_out = a.substr(6)
+		elif a.begins_with("--cells="):
+			for k: String in a.substr(8).split(","):
+				if k.strip_edges() != "":
+					_cells_filter.append(k.strip_edges())
+		elif a.begins_with("--ai-file="):
+			_ai_file = a.substr(10)
 	svc = BattleService.new()
 	for sk: Dictionary in DataRepository.load_table("skills")["skills"]:
 		_skills[sk["id"]] = sk
@@ -41,13 +49,16 @@ func _initialize() -> void:
 	print("=== M4-1 平衡诊断分析  n=%d/格  base_seed=%d ===" % [_n, BASE_SEED])
 	for mode: String in ["ai_exhaustive", "ai_coordinate", "random_legal"]:
 		for stage: String in STAGES:
-			_run_cell(mode, stage, false)
-	_run_cell("ai_exhaustive", "mirror", true)
+			if _cells_filter.is_empty() or _cells_filter.has("%s|%s" % [mode, stage]):
+				_run_cell(mode, stage, false)
+	if _cells_filter.is_empty() or _cells_filter.has("ai_exhaustive|mirror"):
+		_run_cell("ai_exhaustive", "mirror", true)
 	var elapsed := Time.get_ticks_msec() - t0
 	var report := {
 		"version": "m4-1-v1", "n": _n, "base_seed": BASE_SEED,
 		"max_rounds": _max_rounds, "elapsed_ms": elapsed,
 		"balance": DataRepository.load_table("balance"),
+		"ai": _ai_table(),
 		"cells": _agg,
 	}
 	var dir := _out.get_base_dir()
@@ -73,9 +84,24 @@ func _initialize() -> void:
 
 func _new_ai(mode: String) -> AIController:
 	var cfg := RulesConfig.load_from()
-	cfg["ai"] = DataRepository.load_table("ai")["heuristic"]
+	cfg["ai"] = _ai_table()["heuristic"]
 	cfg["ai"]["search_mode"] = mode
 	return AIController.new(cfg)
+
+## 默认读 data/ai_config.json；--ai-file 时用外部表做同 n 对照（仅诊断，不改工程数据）。
+func _ai_table() -> Dictionary:
+	if _ai_file == "":
+		return DataRepository.load_table("ai")
+	var f := FileAccess.open(_ai_file, FileAccess.READ)
+	if f == null:
+		push_error("cannot open ai-file %s" % _ai_file)
+		return DataRepository.load_table("ai")
+	var parsed: Variant = JSON.parse_string(f.get_as_text())
+	f.close()
+	if typeof(parsed) != TYPE_DICTIONARY:
+		push_error("ai-file not a JSON object: %s" % _ai_file)
+		return DataRepository.load_table("ai")
+	return parsed
 
 func _start(stage: String, seed_val: int, mirror: bool) -> BattleSession:
 	if mirror:

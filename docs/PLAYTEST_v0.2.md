@@ -230,11 +230,13 @@ r1 完整数据存档：`build/sim_analysis_after.json`、`build/balance_r1.json
 
 ### 6.1 体验问题修复优先级（建议下轮顺序）
 
+> **M4-2a 处置更新（2026-12-27）**：下表 P0 与两条 P1 已在 M4-2a 处理完毕，逐条根因/修复/验证见 `docs/UX_FIXES_v0.3.md`。P0 采用「AI 释放条件阈值门槛」方案（经用户裁定授权改 `core/ai/AIController.gd`）：参谋 stage_03 上限 70.7%→61.9%、镜像 98.4%→91.1%（n=1000）；skill_mage cost 4→3（经追加授权）；V4 瞬刷经落盘确认修复并在真实浏览器验证。回复量未动（超授权），镜像拖平未根治，继续挂账。
+
 | 优先级 | 事项 | 依据 | 预估改动面 |
 |---|---|---|---|
-| **P0** | **回复铁三角导致拖平**：镜像 98.4%、参谋 stage_03 70.7% 打满 30 回合。建议先调 `ai_config.json` 权重（提高 `kill_bonus`/`kill_target_threat`、降低 `shield`/`heal` 权重或加「敌方回复单位威胁度」），再考虑 `skills.json` 回复量（磐石壁 300/回春术 320）；两者都不动规则内核 | §4.1 结论 3、§5.2 结论 4 | ai_config / skills 数值 + 全量回归 + 模拟 |
-| **P1** | **skill_mage 几乎不用**（参谋提交率 0.03–1.1%）：cost 4 攒能期间普攻 EV 更高。建议 cost 4→3 或 basePower 2.0→2.4（skills.json），或调 `energy_spend_penalty` | §4.3 | skills/ai_config 数值 |
-| **P1** | **胜利瞬间强刷丢进度风险**（IDBFS 70–1,184ms 窗口）：胜利面板出现前等待落盘或同步 flush | WEB_ACCEPTANCE §8.5、V4 | SaveService/导出配置（需另行授权） |
+| **P0** | **回复铁三角导致拖平**：镜像 98.4%、参谋 stage_03 70.7% 打满 30 回合。建议先调 `ai_config.json` 权重（提高 `kill_bonus`/`kill_target_threat`、降低 `shield`/`heal` 权重或加「敌方回复单位威胁度」），再考虑 `skills.json` 回复量（磐石壁 300/回春术 320）；两者都不动规则内核。**→ M4-2a 已修（阈值门槛+权重 r5），回复量部分仍挂账** | §4.1 结论 3、§5.2 结论 4 | ai_config / skills 数值 + 全量回归 + 模拟 |
+| **P1** | **skill_mage 几乎不用**（参谋提交率 0.03–1.1%）：cost 4 攒能期间普攻 EV 更高。建议 cost 4→3 或 basePower 2.0→2.4（skills.json），或调 `energy_spend_penalty`。**→ M4-2a 已修（cost 4→3）** | §4.3 | skills/ai_config 数值 |
+| **P1** | **胜利瞬间强刷丢进度风险**（IDBFS 70–1,184ms 窗口）：胜利面板出现前等待落盘或同步 flush。**→ M4-2a 已修（flush_persist 落盘确认 + 结果按钮禁用）** | WEB_ACCEPTANCE §8.5、V4 | SaveService/导出配置（需另行授权） |
 | **P2** | **星级阈值分档**：`stage_stars` 支持按关阈值（如 01=14 / 02=18 / 03=24，取 r2 参谋平均回合的 ~80%），需扩展 `compute_stars` 读 per-stage 键（向后兼容默认 15） | §5.2 结论 5、V3 | SaveService 小改 + 测试 |
 | **P2** | **真人试玩**：填 §1.1 表，验证 V1（不用参谋能否通关）/V2（30 回合枯燥感）/V6（0 伤害挫败感） | 本稿主观列全空 | 无代码 |
 | **P3** | 浏览器覆盖（Firefox/Safari/Edge/移动端）与竖屏提示 | WEB_ACCEPTANCE §8 | 平台适配 |

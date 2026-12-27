@@ -1,0 +1,298 @@
+{
+  "url": "https://achanzi.github.io/dice-battle/",
+  "startedAtMs": 1798387058605,
+  "startedAt": "2026-12-27T15:57:38.605Z",
+  "checks": [
+    {
+      "name": "WebGL 2.0 / Compatibility 渲染后端",
+      "ok": true,
+      "detail": "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL"
+    },
+    {
+      "name": "canvas 取得 webgl2 上下文",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "选关界面识别到 3 张关卡卡",
+      "ok": true,
+      "detail": "[{\"box\":[72,278,371,497],\"fill\":48.745196428571425},{\"box\":[489,278,788,497],\"fill\":58.78894642857143},{\"box\":[907,278,1206,497],\"fill\":58.801339285714285}]"
+    },
+    {
+      "name": "新存档第2/3关为锁定态（灰显禁用）",
+      "ok": true,
+      "detail": "ink=977,0,0 fill=49,59,59"
+    },
+    {
+      "name": "新存档点击第2关无法进入",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "新存档点击第3关无法进入",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "进入第1关",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "点锁定弹出确认层（不直接结算）",
+      "ok": true,
+      "detail": "[[571,373,638,403],[655,373,707,403]]"
+    },
+    {
+      "name": "确认层打开时背景操作列不计为可用（遮罩拦鼠标）",
+      "ok": true,
+      "detail": "ops=0"
+    },
+    {
+      "name": "确认层「再改改」可取消并回到准备阶段",
+      "ok": true,
+      "detail": "confirm=false auto=223 panel=false"
+    },
+    {
+      "name": "故意打输第1关（失败面板）",
+      "ok": true,
+      "detail": "result=lose"
+    },
+    {
+      "name": "失败后第2关仍锁定",
+      "ok": true,
+      "detail": "ink2=0"
+    },
+    {
+      "name": "失败后点击第2关无法进入",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "失败后可重试第1关",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第1关胜利（参谋策略）",
+      "ok": true,
+      "detail": "result=win rounds=9"
+    },
+    {
+      "name": "第1关胜利后存档含 stage_01（IDBFS 落盘）",
+      "ok": true,
+      "detail": "410ms {\"clearedStages\":{\"stage_01\":2},\"settings\":{\"replaySpeed\":\"fast\"},\"unlockedStage\":\"stage_02\",\"version\":1}"
+    },
+    {
+      "name": "胜利面板出现后立即强刷不丢进度（V4 修复）",
+      "ok": true,
+      "detail": "reload=9248ms before=true after=true"
+    },
+    {
+      "name": "瞬刷后第2关仍解锁",
+      "ok": true,
+      "detail": "ink2=919"
+    },
+    {
+      "name": "赢第1关+刷新后第1关可挑战（已通关）",
+      "ok": true,
+      "detail": "ink1=1752"
+    },
+    {
+      "name": "赢第1关+刷新后第2关解锁",
+      "ok": true,
+      "detail": "ink2=919"
+    },
+    {
+      "name": "刷新后第3关仍锁定",
+      "ok": true,
+      "detail": "ink3=0"
+    },
+    {
+      "name": "进入第2关",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第2关胜利",
+      "ok": true,
+      "detail": "result=win rounds=20"
+    },
+    {
+      "name": "第2关后返回选关",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "赢第2关后第3关解锁",
+      "ok": true,
+      "detail": "ink3=943"
+    },
+    {
+      "name": "进入第3关",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "第3关胜利",
+      "ok": true,
+      "detail": "result=win-final rounds=26"
+    },
+    {
+      "name": "第3关胜利后存档含 stage_03（IDBFS 落盘）",
+      "ok": true,
+      "detail": "1257ms {\"clearedStages\":{\"stage_01\":2,\"stage_02\":1,\"stage_03\":1},\"settings\":{\"replaySpeed\":\"fast\"},\"unlockedStage\":\"stage_03\",\"version\":1}"
+    },
+    {
+      "name": "第3关后返回选关",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "IndexedDB /userfs 存在",
+      "ok": true,
+      "detail": "[{\"name\":\"/userfs\",\"version\":21}]"
+    },
+    {
+      "name": "存档含三关通关记录",
+      "ok": true,
+      "detail": "{\"clearedStages\":{\"stage_01\":2,\"stage_02\":1,\"stage_03\":1},\"settings\":{\"replaySpeed\":\"fast\"},\"unlockedStage\":\"stage_03\",\"version\":1}"
+    },
+    {
+      "name": "分辨率 1920×1080 布局完整且可进入战斗",
+      "ok": true,
+      "detail": "cards=3 dice=6 grid=12 ops=6"
+    },
+    {
+      "name": "分辨率 1366×768 布局完整且可进入战斗",
+      "ok": true,
+      "detail": "cards=3 dice=6 grid=12 ops=6"
+    },
+    {
+      "name": "分辨率 1280×720 布局完整且可进入战斗",
+      "ok": true,
+      "detail": "cards=3 dice=6 grid=12 ops=6"
+    },
+    {
+      "name": "分辨率 1024×600 布局完整且可进入战斗",
+      "ok": true,
+      "detail": "cards=3 dice=6 grid=12 ops=6"
+    },
+    {
+      "name": "分辨率 960×540 布局完整且可进入战斗",
+      "ok": true,
+      "detail": "cards=3 dice=6 grid=12 ops=6"
+    },
+    {
+      "name": "控制台无 error",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无页面未捕获异常",
+      "ok": true,
+      "detail": ""
+    },
+    {
+      "name": "无失败请求/404",
+      "ok": true,
+      "detail": "[]"
+    }
+  ],
+  "consoleErrors": [],
+  "pageErrors": [],
+  "failedRequests": [],
+  "timings": {
+    "firstFrameMs": 10729,
+    "navToFirstFrameMs": 13024,
+    "instantReloadMs": 9248
+  },
+  "matrix": [
+    {
+      "w": 1920,
+      "h": 1080,
+      "enteredBattle": true,
+      "selectCards": 3,
+      "battleDice": 6,
+      "battleCards": 12,
+      "battleOps": 6,
+      "layoutOk": true,
+      "selectShot": "15_select_1920x1080.png",
+      "battleShot": "16_battle_1920x1080.png"
+    },
+    {
+      "w": 1366,
+      "h": 768,
+      "enteredBattle": true,
+      "selectCards": 3,
+      "battleDice": 6,
+      "battleCards": 12,
+      "battleOps": 6,
+      "layoutOk": true,
+      "selectShot": "17_select_1366x768.png",
+      "battleShot": "18_battle_1366x768.png"
+    },
+    {
+      "w": 1280,
+      "h": 720,
+      "enteredBattle": true,
+      "selectCards": 3,
+      "battleDice": 6,
+      "battleCards": 12,
+      "battleOps": 6,
+      "layoutOk": true,
+      "selectShot": "19_select_1280x720.png",
+      "battleShot": "20_battle_1280x720.png"
+    },
+    {
+      "w": 1024,
+      "h": 600,
+      "enteredBattle": true,
+      "selectCards": 3,
+      "battleDice": 6,
+      "battleCards": 12,
+      "battleOps": 6,
+      "layoutOk": true,
+      "selectShot": "21_select_1024x600.png",
+      "battleShot": "22_battle_1024x600.png"
+    },
+    {
+      "w": 960,
+      "h": 540,
+      "enteredBattle": true,
+      "selectCards": 3,
+      "battleDice": 6,
+      "battleCards": 12,
+      "battleOps": 6,
+      "layoutOk": true,
+      "selectShot": "23_select_960x540.png",
+      "battleShot": "24_battle_960x540.png"
+    }
+  ],
+  "engineLogs": [
+    "Godot Engine v4.7.2.stable.official.ed1daf0bf - https://godotengine.org",
+    "OpenGL API OpenGL ES 3.0 (WebGL 2.0 (OpenGL ES 3.0 Chromium)) - Compatibility - Using Device: WebKit - WebKit WebGL",
+    "Build configuration: Emscripten 4.0.20, single-threaded, no GDExtension support."
+  ],
+  "rounds": {
+    "lose_stage1": 30,
+    "stage1": 9,
+    "stage2": 20,
+    "stage3": 26
+  },
+  "resolved": {
+    "lose_stage1": {
+      "result": "lose",
+      "backOk": true,
+      "atSelect": true
+    },
+    "stage3": {
+      "result": "win-final",
+      "backOk": true,
+      "atSelect": true
+    }
+  },
+  "saveContent": "{\"clearedStages\":{\"stage_01\":2,\"stage_02\":1,\"stage_03\":1},\"settings\":{\"replaySpeed\":\"fast\"},\"unlockedStage\":\"stage_03\",\"version\":1}",
+  "finishedAt": "2026-12-27T16:13:08.015Z",
+  "exitCode": 0
+}

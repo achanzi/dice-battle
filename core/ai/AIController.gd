@@ -303,16 +303,27 @@ func _damage_gain(damage: int, hp_eff: float, threat: float) -> float:
 func _support_gain(skill: Dictionary, target: Dictionary, m_d: float, is_ally: bool) -> float:
 	var hp: float = float(target["hp"])
 	var hp_max: float = float(target["hp_max"])
+	var hp_ratio := 1.0
 	var urgency := 1.0
 	if hp_max > 0.0:
-		urgency = lerpf(1.0, float(_w.get("low_hp_ally_urgency", 1.0)), 1.0 - hp / hp_max)
+		hp_ratio = hp / hp_max
+		urgency = lerpf(1.0, float(_w.get("low_hp_ally_urgency", 1.0)), 1.0 - hp_ratio)
 	match String(skill["effectType"]):
 		"heal":
+			# M4-2a 方案A：回复释放条件（血量阈值门槛 + 零收益禁止），不是把权重乘小。
+			# 依据成熟回合制的公开做法：阴阳师官方公告（蝴蝶精「友方低于 75% 才治疗」）、
+			# 星铁自动战斗「治疗约 60%/护盾约 80% 才放，否则平 A」且「技能不能是 0 收益」。
+			# 阈值全部走 ai_config.json（T2），缺省 1.0 = 不设门槛（保持旧行为）。
+			if hp_ratio > float(_w.get("heal_hp_threshold", 1.0)):
+				return 0.0
 			var amount := floorf(float(skill["basePower"]) * m_d)
 			var effective := minf(amount, maxf(hp_max - hp, 0.0))
 			return float(_w.get("heal", 0.0)) * effective * urgency \
 				- float(_w.get("heal_waste_penalty", 0.0)) * (amount - effective)
 		"shield":
+			# 同上：护盾只在目标血量低于阈值时计入收益（满血给盾 = 0 收益，AI 改普攻）。
+			if hp_ratio > float(_w.get("shield_hp_threshold", 1.0)):
+				return 0.0
 			var amount := floorf(float(skill["basePower"]) * m_d)
 			# D-NUM-02：真实盾施加值打折，冗余按对应盾池计
 			var existing := float(target["shield"])

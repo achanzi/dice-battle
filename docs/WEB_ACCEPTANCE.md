@@ -1,9 +1,9 @@
 # Web 发布候选版验收记录（M3 / A16）
 
-> 验收日期：2026-12-23（本地）；2026-12-25 线上部署与首轮实测；2026-12-26 完整自动化线上验收（本地时间 UTC+8）；**2026-12-26 M4-1 平衡 r2 重导出重部署后复验（§5.3）**
+> 验收日期：2026-12-23（本地）；2026-12-25 线上部署与首轮实测；2026-12-26 完整自动化线上验收（本地时间 UTC+8）；2026-12-26 M4-1 平衡 r2 重导出重部署后复验（§5.3）；**2026-12-27 M4-2a 体验修复重导出重部署后复验（§5.4）**
 > 验收人：AI 开发团队（本地 + 线上实测，全部证据可复核）
-> 结论：**A16 本地与线上（GitHub Pages HTTPS）验收均通过**；r0 构建 34/34（§5.2）、**r2 构建复验 34/34，exit=0**（§5.3）
-> 线上地址：**<https://achanzi.github.io/dice-battle/>**（公开仓库 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)，`gh-pages` 分支，当前 commit `44862c3`，M4-1 r2 构建）
+> 结论：**A16 本地与线上（GitHub Pages HTTPS）验收均通过**；r0 构建 34/34（§5.2）、r2 构建复验 34/34（§5.3）、**M4-2a 构建复验 39/39，exit=0**（§5.4）
+> 线上地址：**<https://achanzi.github.io/dice-battle/>**（公开仓库 [achanzi/dice-battle](https://github.com/achanzi/dice-battle)，`gh-pages` 分支，当前 commit `b969048`，M4-2a 构建）
 
 ---
 
@@ -11,7 +11,7 @@
 
 | 项目 | 内容 |
 |---|---|
-| 构建基线 commit | r0：`b2c5ad6`（M2 baseline）；**r2（当前线上）：`f128705`（M4-1 平衡 r2，2026-12-26）** |
+| 构建基线 commit | r0：`b2c5ad6`（M2 baseline）；r2：`f128705`（M4-1 平衡 r2，2026-12-26）；**M4-2a（当前线上）：`d73229d` + M4-2a 工作区（2026-12-27，gh-pages `b969048`）** |
 | 构建 commit | r0：`e71f50a`；r2：`f128705` 工作区导出（`python scripts/export_web.py` exit=0，门禁 13/13、6,152 断言） |
 | 部署 commit | r0：`13800bb` → gh-pages `58f4a1b`；**r2：gh-pages `44862c3435f4878fcb52a121264d1d777f784eed`（父 58f4a1b，git push openssl 后端+代理，快进推送）** |
 | Godot 版本 | 4.7.2.stable.official.ed1daf0bf（`D:/Godot/Godot_v4.7.2-stable_win64.exe`） |
@@ -185,6 +185,37 @@ r2 复验关键结果（与 r0 §5.2 对照）：
 
 星级从 8/9 降到 5/9 正是 r2 的设计意图（星级区分度提高，见 PLAYTEST §5.2 结论 5）；「失败/平局不解锁」「胜利才记进度」等规则行为零变化。
 
+### 5.4 M4-2a 体验修复重部署后线上复验（2026-12-27，39/39 通过，exit=0）
+
+背景：M4-2a 处理 PLAYTEST §6.1 P0/P1（AI 释放条件阈值门槛 r5、skill_mage cost 4→3、V4 胜利落盘确认）并新增战斗可读性/操作反馈/Tween（详见 `docs/UX_FIXES_v0.3.md`）。规则冻结值零改动。按纪律走完整链路：**重跑门禁 → 重导出 → 重部署 → 线上复验**。
+
+实际命令与结果：
+
+```bash
+python scripts/export_web.py                    # exit=0；门禁 13/13、6,944 断言；12 文件 49.79MB，zip 21.01MB
+# 部署：git push 被本机代理 504 拦截 → GitHub Git Data API（blobs→trees→commits→refs PATCH）
+#   仅 index.html/index.pck 变化；commit b969048（父 44862c3 快进，force=false）
+node scripts/web_acceptance.mjs https://achanzi.github.io/dice-battle/ --out screenshots/web_online_m42a
+#   → checks: 39/39 passed, exit=0（15:57:38→16:13:08 UTC，15m30s）
+```
+
+线上产物核验：`index.html` 5,454 B、`index.pck` **12,367,356 B**（application/octet-stream）、`index.wasm` 39,514,754 B（application/wasm，与 r2 逐字节相同）；`main` 与 `v0.2-mvp` 标签未动。
+
+关键结果（与 r2 §5.3 对照）：
+
+| 项 | r2 | **M4-2a（本次）** |
+|---|---|---|
+| 检查项 | 34/34 | **39/39**（新增：确认层弹出/遮罩拦鼠标/取消回准备/**V4 瞬刷不丢进度**/瞬刷后解锁） |
+| 必败局 | 30 回合判负 | 同（行为不变） |
+| 参谋通关回合 | 15/15/18 | **9/20/26**（AI r5：击杀线强化+回复门槛；第 3 关 26<30 不再拖满） |
+| 星级 | ★2/★2/★1（5/9） | **★2/★1/★1（4/9）**（第 2 关 20 回合>15 失快速星；副作用登记 UX_FIXES §8.4） |
+| V4 瞬刷 | 未测（脚本轮询绕开） | **PASS**（面板出现即 reload，进度保留；已知限制⑤的窗口已消除） |
+| console error / 404 | 0 | 0 |
+| 首帧 | 14,300ms | 10,729ms（pck +2.34MB 无加载回归；波动范围内） |
+| 5 档分辨率矩阵 | 全通过 | 全通过 |
+
+验收脚本判据同步修复 4 处（英雄卡片投影法/操作列搜索下界/回放推进开关误用/结果面板 comps tol 语义），详见 `docs/UX_FIXES_v0.3.md` §6；游戏源码与判据修复相互独立。截图证据 `screenshots/web_online_m42a/`（01–24 + report.json）。
+
 ### 5.1 本地实测明细（2026-12-23）
 
 | A16 子项 | 结果 | 证据 |
@@ -266,9 +297,9 @@ r2 复验关键结果（与 r0 §5.2 对照）：
 
 1. ~~线上未部署~~ **已解决（2026-12-25）**：已部署 GitHub Pages 并完成线上 A16 全量实测（§4.1、§5.2，34/34 exit=0）。注意：免费账号 Pages 要求仓库公开；国内部分网络访问 `github.io` 可能不稳定（本次经本机代理实测正常）。
 2. **浏览器覆盖有限**：仅 Chromium 142 内核实测；Firefox/Safari/Edge/独立安装版 Chrome/移动端**未测**（§5 表）。
-3. **包体较大**：wasm 37.68MB + pck 7.93MB（zip 后 17.60MB）。pck 中含 8.3MB 中文字体（NotoSansSC）与历史验收截图（`screenshots/*.png` 被 `all_resources` 过滤器打包）。Q10 硬指标未定，暂不优化；后续可考虑字体子集化与导出排除截图目录（需总导演确认后另行任务）。
+3. **包体较大**：wasm 37.68MB + pck 7.93MB（zip 后 17.60MB）。pck 中含 8.3MB 中文字体（NotoSansSC）与历史验收截图（`screenshots/*.png` 被 `all_resources` 过滤器打包）。Q10 硬指标未定，暂不优化；后续可考虑字体子集化与导出排除截图目录（需总导演确认后另行任务）。**M4-2a 更新**：新增测试/验收截图使 pck 涨到 11.79MB（总 49.79MB / zip 21.01MB），wasm 不变；排除截图目录的收益随之增大，仍待确认。
 4. **刷新时 wasm/pck 未命中缓存**：本地 python http.server 的缓存策略所致；线上托管建议配置强缓存（未验证效果）。
-5. **IDBFS 落盘有极短异步窗口**：Godot Web 的 `user://` 经 Emscripten IDBFS `autoPersist`（`setTimeout(startPersist,0)`）异步同步到 IndexedDB；实测胜利后约 70–1,184 ms 完成落盘。若玩家在胜利瞬间（<1s）立刻强刷，理论上存在进度未落盘风险；验收脚本在刷新前轮询存档落盘（§5.2 第 8/13 项）。
+5. ~~IDBFS 落盘有极短异步窗口~~ **已修复（2026-12-27，M4-2a）**：Godot Web 的 `user://` 经 Emscripten IDBFS `autoPersist` 异步同步到 IndexedDB（实测窗口 70–1,184 ms）。M4-2a 起胜利面板出现前经 `SaveService.flush_persist` 驱动 `FS.syncfs(false, cb)` 确认落盘，确认前结果按钮禁用并显示「正在保存进度…」（超时 3s 兜底不卡死）；线上「面板出现即强刷」检查 PASS（§5.4）。历史风险描述保留供追溯：若玩家在胜利瞬间（<1s）立刻强刷，旧构建理论上存在进度未落盘风险。
 6. **竖屏手机**：GDD 规定横屏横版，未做竖屏适配与提示（MVP 范围外，未测）。
 7. **本机直连 `github.io` 带宽受限（~58 KB/s）**：须走代理才能在合理时间内完成 39.5 MB wasm 下载；验收脚本已显式使用 `HTTPS_PROXY`，详见 §3 网络说明。非游戏缺陷。
 
@@ -296,6 +327,8 @@ r2 复验关键结果（与 r0 §5.2 对照）：
 **13/13 脚本退出码 0，合计 4,999 项断言通过，0 失败。** 与导出前门禁结果完全一致，导出与浏览器验收未引入回归。
 
 2026-12-26 线上最终验收（§5.2）完成后再次复跑同一组 13 个脚本，结果逐项一致：**13/13 退出码 0，4,999 项断言通过，0 失败**（`TOTAL=13 FAIL=0`）。游戏源码自 `e71f50a` 构建以来零改动，线上验收仅修正验收脚本，无需重导出/重部署。
+
+**M4-2a（2026-12-27）**：源码改动后重跑门禁 **13/13 exit=0，6,944 项断言通过，0 失败**（`build/export_m42a_r5.log`；较 r2 的 6,152 净增 792，逐脚本：test_ai_legal 5,107→5,730（+623，阈值门槛整局合法性）、test_view_model 610→698（+88）、test_save_service 32→41（+9）、test_ui_layout 51→123（+72），其余 9 脚本逐项不变）。窗口 UI 回归另测：ui_autoplay 23/0、ui_restart 0 failed、test_ui_layout 123/0、ui_progress_play 28/0（`--reset` 清档后），全部 exit=0。线上复验 39/39（§5.4）。
 
 ## 10. 交付自检结论
 

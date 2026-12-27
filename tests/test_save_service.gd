@@ -23,8 +23,9 @@ func _initialize() -> void:
 		"test_corrupt_both_fallback",
 		"test_newer_version_fallback",
 		"test_settings_persist",
+		"test_flush_persist_hook_and_timeout",
 	]:
-		if call(t) != true:
+		if await call(t) != true:
 			failed += 1
 			push_error("FAIL %s: did not finish (runtime error?)" % t)
 	_cleanup()
@@ -37,6 +38,9 @@ func assert_eq(actual, expected, label: String) -> void:
 	else:
 		failed += 1
 		push_error("FAIL %s: expected %s, got %s" % [label, expected, actual])
+
+func assert_true(cond: bool, label: String) -> void:
+	assert_eq(cond, true, label)
 
 func _cleanup() -> void:
 	for suffix: String in ["", ".bak", ".tmp"]:
@@ -174,4 +178,55 @@ func test_settings_persist() -> bool:
 	s.save(d)
 	var s2 := SaveService.new(TEST_PATH)
 	assert_eq(s2.load_or_default()["settings"]["replaySpeed"], "slow", "新实例读取设置持久化")
+	return true
+
+## M4-2a P1（V4 瞬刷丢进度）：flush_persist 落盘确认钩子。
+## 非 Web 平台立即回调；Web 平台由注入的 persist_hook 驱动（headless 用假钩子模拟异步）。
+## 注意：GDScript lambda 捕获局部标量是值拷贝，计数一律用数组容器。
+func test_flush_persist_hook_and_timeout() -> bool:
+	_cleanup()
+	await process_frame
+	var s := SaveService.new(TEST_PATH)
+	# ① 默认钩子（非 Web）：立即完成
+	var done := [false]
+	s.flush_persist(func(): done[0] = true)
+	assert_true(done[0], "默认钩子同帧完成")
+	# ② 注入延迟钩子：完成前 pending，完成后回调恰一次
+	var fired := [0]
+	s.persist_hook = func(cb: Callable) -> void:
+		var t: SceneTreeTimer = create_timer(0.05)
+		t.timeout.connect(cb, CONNECT_ONE_SHOT)
+	s.flush_persist(func(): fired[0] += 1)
+	assert_true(s.persist_pending, "延迟钩子期间 pending=true")
+	assert_eq(fired[0], 0, "落盘未完成不回调")
+	var guard: SceneTreeTimer = create_timer(1.0)
+	var expired := [false]
+	guard.timeout.connect(func(): expired[0] = true)
+	while not expired[0] and fired[0] == 0:
+		await process_frame
+	assert_eq(fired[0], 1, "落盘完成后回调恰一次")
+	assert_true(not s.persist_pending, "完成后 pending=false")
+	# ③ 超时兜底：钩子永不回调 → 超时后仍完成（不永久卡死）
+	var fired2 := [0]
+	s.persist_hook = func(_cb: Callable) -> void: pass  # 永不完成
+	s.flush_persist(func(): fired2[0] += 1, 0.1)
+	var guard2: SceneTreeTimer = create_timer(0.6)
+	var timed_out := [false]
+	guard2.timeout.connect(func(): timed_out[0] = true)
+	while not timed_out[0] and fired2[0] == 0:
+		await process_frame
+	assert_eq(fired2[0], 1, "钩子失效时超时兜底仍完成")
+	assert_true(not s.persist_pending, "超时后 pending=false")
+	# ④ pending 期间重复 flush：挂到同一次确认，各自恰一次回调
+	var fired3 := [0]
+	s.persist_hook = func(_cb: Callable) -> void: pass
+	s.flush_persist(func(): fired3[0] += 1, 0.05)
+	s.flush_persist(func(): fired3[0] += 1, 0.05)
+	var guard3: SceneTreeTimer = create_timer(0.3)
+	var t3 := [false]
+	guard3.timeout.connect(func(): t3[0] = true)
+	while not t3[0] and fired3[0] < 2:
+		await process_frame
+	assert_eq(fired3[0], 2, "重复 flush 两个回调各恰一次")
+	assert_true(not s.persist_pending, "重复 flush 结束后 pending=false")
 	return true

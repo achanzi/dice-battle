@@ -25,6 +25,7 @@ func _initialize() -> void:
 		"test_exhaustive_mode_legal_and_optimal",
 		"test_exhaustive_enumerates_720",
 		"test_plan_accepted_by_session",
+		"test_support_hp_threshold_gate",
 	]:
 		if call(t) != true:
 			failed += 1
@@ -260,6 +261,77 @@ func test_exhaustive_enumerates_720() -> bool:
 	co.make_plan(st, "R", SeededRng.new(17))
 	assert_eq(co.last_stats["permutations_evaluated"] < 720, true, "坐标下降评估数远小于 720")
 	assert_eq(co.last_stats["permutations_evaluated"] > 0, true, "坐标下降确实进行了评估")
+	return true
+
+## M4-2a 方案A：回复类释放条件（HP 阈值门槛 + 零收益禁止）。
+## 门槛只影响 AI 的偏好评分，不影响方案合法性；阈值缺省 1.0 时必须与旧行为一致。
+func test_support_hp_threshold_gate() -> bool:
+	var s := start()
+	var st := s.get_public_state()
+	var ai := new_ai()
+	var healer_slot := 0
+	var tank_slot := 0
+	for u: Dictionary in st["teams"]["R"]:
+		if u["skillId"] == "skill_healer":
+			healer_slot = int(u["slot"])
+		if u["skillId"] == "skill_tank":
+			tank_slot = int(u["slot"])
+	assert_eq(healer_slot > 0 and tank_slot > 0, true, "阵容含治疗与护盾英雄")
+	# 能量拉满，使主动技能进入候选（只改克隆快照，不动真实战斗）
+	var full := st.duplicate(true)
+	for side: String in ["R", "L"]:
+		for u: Dictionary in full["teams"][side]:
+			u["energy"] = int(u["energyMax"])
+	var heal_plan := {"actions": {healer_slot: {"die": 6, "skill": "active", "target": healer_slot}}}
+	var shield_plan := {"actions": {tank_slot: {"die": 6, "skill": "active", "target": tank_slot}}}
+	# 全员满血：零收益禁止 → 两项收益必须为 0（缺省无门槛时也应如此，因治疗量被缺血截断）
+	var gated := new_ai()
+	gated.config["ai"]["weights"]["heal_hp_threshold"] = 0.65
+	gated.config["ai"]["weights"]["shield_hp_threshold"] = 0.80
+	gated.config["ai"]["weights"]["heal"] = 0.8
+	gated.config["ai"]["weights"]["shield"] = 0.4
+	gated.config["ai"]["weights"]["clash_penalty"] = 0.0
+	gated.config["ai"]["weights"]["energy_spend_penalty"] = 0.0
+	assert_eq(gated.score_plan(full, "R", heal_plan), 0.0, "满血时治疗收益为 0（阈值门槛）")
+	assert_eq(gated.score_plan(full, "R", shield_plan), 0.0, "满血时护盾收益为 0（零收益禁止）")
+	# 掉血到阈值以下：门槛放行，收益 > 0
+	var hurt := full.duplicate(true)
+	for side: String in ["R", "L"]:
+		for u: Dictionary in hurt["teams"][side]:
+			u["hp"] = int(float(u["hp_max"]) * 0.5)
+	assert_eq(gated.score_plan(hurt, "R", heal_plan) > 0.0, true, "半血时治疗收益为正")
+	assert_eq(gated.score_plan(hurt, "R", shield_plan) > 0.0, true, "半血时护盾收益为正")
+	# 血量介于两阈值之间（0.7）：治疗被拦、护盾放行
+	var mid := full.duplicate(true)
+	for side: String in ["R", "L"]:
+		for u: Dictionary in mid["teams"][side]:
+			u["hp"] = int(float(u["hp_max"]) * 0.7)
+	assert_eq(gated.score_plan(mid, "R", heal_plan), 0.0, "70% 血量高于治疗阈值 0.65 → 拦下")
+	assert_eq(gated.score_plan(mid, "R", shield_plan) > 0.0, true, "70% 血量低于护盾阈值 0.80 → 放行")
+	# 缺省（无阈值键）时护盾仍按旧口径计分，证明改动向后兼容
+	var legacy := new_ai()
+	legacy.config["ai"]["weights"].erase("heal_hp_threshold")
+	legacy.config["ai"]["weights"].erase("shield_hp_threshold")
+	legacy.config["ai"]["weights"]["shield"] = 0.55
+	legacy.config["ai"]["weights"]["clash_penalty"] = 0.0
+	legacy.config["ai"]["weights"]["energy_spend_penalty"] = 0.0
+	assert_eq(legacy.score_plan(full, "R", shield_plan) > 0.0, true, "无阈值配置时保持旧行为")
+	# 门槛开启后整局仍必须合法（每名英雄 1 枚骰、目标存活、能量足够）
+	var g2 := new_ai()
+	g2.config["ai"]["weights"]["heal_hp_threshold"] = 0.65
+	g2.config["ai"]["weights"]["shield_hp_threshold"] = 0.80
+	var s2 := start("stage_03", 777)
+	var rng := SeededRng.new(777)
+	for round_i in range(30):
+		var cur := s2.get_public_state()
+		if cur["phase"] == "end":
+			break
+		for side: String in ["R", "L"]:
+			var p: Dictionary = g2.make_plan(cur, side, rng)
+			check_plan_legal(cur, side, p, "阈值门槛 第%d回合 %s" % [round_i + 1, side])
+			s2.submit_plan(side, p)
+		s2.lock_and_resolve()
+	assert_eq(ai != null, true, "AI 实例可用")
 	return true
 
 func test_plan_accepted_by_session() -> bool:

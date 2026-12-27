@@ -12,6 +12,15 @@ const SPEEDS := ["slow", "normal", "fast"]
 
 var _path: String
 
+## M4-2a P1（V4 瞬刷丢进度）：Web IDBFS 异步落盘确认。
+## persist_hook 由持有方（GameRoot）注入：Web 上驱动 JS 侧 FS.syncfs(false, cb)，
+## 落盘事务完成才调 cb；默认钩子（非 Web/未注入）同帧完成。
+## flush_persist 带超时兜底：钩子失效也不会永久卡住结果面板。
+var persist_hook: Callable = Callable()
+var persist_pending: bool = false
+var _persist_done_cb: Callable = Callable()
+var _persist_watch: SceneTreeTimer = null
+
 func _init(path: String = DEFAULT_PATH) -> void:
 	_path = path
 
@@ -76,6 +85,42 @@ static func total_stars(data: Dictionary) -> int:
 	for id: String in data["clearedStages"]:
 		total += int(data["clearedStages"][id])
 	return total
+
+## 请求落盘确认：done 在「IndexedDB 事务完成」或「超时兜底」后恰调用一次。
+## 非 Web / 未注入钩子：立即完成（桌面 FileAccess 同步写，无异步窗口）。
+## 重入：pending 期间的重复 flush 挂到同一次确认，不叠加回调。
+func flush_persist(done: Callable, timeout_sec: float = 3.0) -> void:
+	if persist_pending:
+		var prev := _persist_done_cb
+		_persist_done_cb = func() -> void:
+			if prev.is_valid():
+				prev.call()
+			if done.is_valid():
+				done.call()
+		return
+	if not persist_hook.is_valid():
+		if done.is_valid():
+			done.call()
+		return
+	persist_pending = true
+	_persist_done_cb = done
+	var tree := Engine.get_main_loop() as SceneTree
+	if tree == null:
+		_finish_persist()  # 无场景树（纯 headless 工具）无法定时，直接完成
+		return
+	_persist_watch = tree.create_timer(timeout_sec)
+	_persist_watch.timeout.connect(_finish_persist, CONNECT_ONE_SHOT)
+	persist_hook.call(_finish_persist)
+
+func _finish_persist() -> void:
+	if not persist_pending:
+		return  # 钩子与超时只生效一次
+	persist_pending = false
+	var cb := _persist_done_cb
+	_persist_done_cb = Callable()
+	_persist_watch = null
+	if cb.is_valid():
+		cb.call()
 
 # --- 原子写与防御式加载 ----------------------------------------------------
 

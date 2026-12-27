@@ -42,6 +42,8 @@ func _initialize() -> void:
 		while bv._phase != "end" and rounds < 35:
 			bv._auto_btn.pressed.emit()
 			bv._lock_btn.pressed.emit()
+			await process_frame
+			bv._confirm_ok_btn.pressed.emit()  # M4-2a：锁定前确认
 			if bv._phase != "replay":
 				_check(false, "第%d关锁定失败" % (i + 1))
 				break
